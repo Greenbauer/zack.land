@@ -20,21 +20,16 @@ type MediaProps = {
   // How wide it shows, in CSS pixels, so a phone's screen gets a copy the
   // size of its tile rather than the widest (the picture's `sizes`).
   shownWidth?: number;
-  // When a picture loads (PostCollage decides): 'first', at once and ahead
-  // of the rest (the post in view as the page opens); 'now', at once; or
-  // 'held', not drawn at all yet (a later post, until the page is in).
+  // When a picture loads (PostCollage decides): 'now', at once, or 'held',
+  // not drawn at all yet (until the page is in).
   load?: Load;
 };
 
-type Load = 'first' | 'now' | 'held';
+type Load = 'now' | 'held';
 
 // next/image's loading for each Load. Not lazy for 'held': Safari's engine
 // fetched a later post's large tiles under the dark screen all the same.
-// Not next/image's `preload` for 'first': its <link> is made with the
-// tile's first width, which the footer can still change, and the picture
-// was then fetched twice.
 const LOADING = {
-  first: { loading: 'eager', fetchPriority: 'high' },
   now: { loading: 'eager' },
   held: null,
 } as const;

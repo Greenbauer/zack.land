@@ -5,18 +5,20 @@ import {
   PopoverPanel,
 } from '@headlessui/react';
 
-import NavLink, { linkStyle } from './NavLink';
+import type { Section } from '@/components/Home/portfolioSections';
+
+import { linkStyle } from './NavLink';
+import NavSections from './NavSections';
 
 type NavDropdownProps = {
   label: string;
   isActive: boolean;
-  pathname: string;
-  items: { label: string; path: string }[];
+  sections: Section[];
 };
 
 // A header link that opens a small pane of the cards' frosted glass
 // (data-glass, drawn in the 3D scene by components/Background/glass.ts) with
-// the pages under it, instead of going to a page itself. It slides down 3rem
+// its sections (NavSections.tsx), instead of going to a page itself. It slides down 3rem
 // into place, slowing to a stop, and starts fading in as it moves (the glass
 // fades with it); it fades out quickly, and closes on a choice, a click
 // outside or Escape. Its links keep the header links' colours, read from the
@@ -33,8 +35,7 @@ type NavDropdownProps = {
 export default function NavDropdown({
   label,
   isActive,
-  pathname,
-  items,
+  sections,
 }: NavDropdownProps) {
   return (
     <Popover className="relative">
@@ -62,17 +63,7 @@ export default function NavDropdown({
         className="absolute left-0 top-full mt-4 flex min-w-60 flex-col rounded-3xl py-4 transition-[transform,opacity] duration-500 ease-arrive data-[closed]:opacity-0 data-[leave]:duration-200 data-[leave]:ease-in data-[enter]:[transition-delay:0s,0.1s] motion-safe:data-[closed]:-translate-y-12"
       >
         {({ close }) => (
-          <>
-            {items.map((item) => (
-              <NavLink
-                key={item.path}
-                path={item.path}
-                label={item.label}
-                isActive={pathname === item.path}
-                onClick={() => close()}
-              />
-            ))}
-          </>
+          <NavSections sections={sections} onPick={() => close()} />
         )}
       </PopoverPanel>
     </Popover>

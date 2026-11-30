@@ -24,8 +24,7 @@ for (const [path, title] of [
       timeout: 15_000,
     });
     // No scene. (The images' melt keeps its canvas, hidden, with nothing to
-    // draw it with: MediaMelt.tsx, on the home page's story as on the
-    // portfolio's pages.)
+    // draw it with: MediaMelt.tsx, on the home page's story.)
     await expect(page.locator('canvas:not([hidden])')).toHaveCount(0);
     const h1 = page.locator('h1');
     await expect(h1).toHaveText(title, { ignoreCase: true });

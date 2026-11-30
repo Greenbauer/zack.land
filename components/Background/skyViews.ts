@@ -132,9 +132,9 @@ export function currentView(): string {
 // move within it hardly shows, and a move across goes well round the sky. The
 // first view takes either side. A view asked again while it is on screen keeps
 // its sky, and a view come back to later gets a new one, so the skies differ
-// on every load and on every visit. A page's first post is that page's view, so a
-// portfolio page set off for (viewBound) keeps its sky as its first post comes
-// up. `left` is the station the last load of the tab ended on, so a reload
+// on every load and on every visit. A page set off for (viewBound) keeps its
+// sky as the post it opens at comes up: its first, or the one a link into the
+// story names (/#smart-bed). `left` is the station the last load of the tab ended on, so a reload
 // moves the sky too.
 export function planSkies(
   random: () => number = Math.random,
@@ -143,7 +143,8 @@ export function planSkies(
   let view: string | null = null;
   let station: Station | null = left;
   return (next: string): Station => {
-    if (station && (next === view || next === `${view}#0`)) {
+    const opens = !!view && !view.includes('#') && next.startsWith(`${view}#`);
+    if (station && (next === view || opens)) {
       view = next;
       return station;
     }

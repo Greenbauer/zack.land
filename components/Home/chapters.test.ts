@@ -35,6 +35,7 @@ describe("the home page's story", () => {
       'pipe-engineer',
       'banner-eyewear',
       'freelance',
+      'perf-sealers',
       'smart-bed',
       'lounge-chair',
       'sorting-robot',
@@ -59,6 +60,7 @@ describe("the home page's story", () => {
     const portfolio = new Set([...webApps, ...miscellaneous]);
     for (const id of [
       'banner-eyewear',
+      'perf-sealers',
       'smart-bed',
       'lounge-chair',
       'sorting-robot',

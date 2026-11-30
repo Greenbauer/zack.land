@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import Button from '@/components/Button';
 import MediaMelt from '@/components/MediaMelt';
-import { requestGlide } from '@/components/PageScroller/pageGlide';
+import { requestGlide, requestPost } from '@/components/PageScroller/pageGlide';
 import ScrollArrows from '@/components/PageScroller/ScrollArrows';
 import SnapPager from '@/components/PageScroller/SnapPager';
 import Post from '@/components/Post';
@@ -24,7 +24,7 @@ const INPUTS = ['wheel', 'keydown', 'touchstart', 'pointerdown'] as const;
 const POSTS = [null, ...CHAPTERS];
 
 // The home page: the name over the head, then Zack's story, one chapter per
-// page turn, each a post exactly as the portfolio pages show them (Post.tsx,
+// page turn, each a post (Post.tsx,
 // turned by SnapPager, with the scroll arrows beside them). As each arrives
 // the head plays its beats and brings its prop (headMood.cue, read by the
 // scene). Watch my story plays it on its own, a turn after each chapter has
@@ -46,6 +46,18 @@ export default function Story() {
     setSince(at);
   }, []);
   const handlers = useChapterCues(POSTS, told);
+
+  // A link into the story (the header's Portfolio menu, /#smart-bed) opens
+  // it at that chapter, as the page opens and as the link changes.
+  useEffect(() => {
+    const go = () => {
+      const k = CHAPTERS.findIndex(({ id }) => `#${id}` === location.hash);
+      if (k >= 0) requestPost(k + 1);
+    };
+    go();
+    addEventListener('hashchange', go);
+    return () => removeEventListener('hashchange', go);
+  }, []);
 
   // Watch turns the page after each chapter, and stops at the end.
   const isPlaying = isWatching && watchWait(index) !== null;

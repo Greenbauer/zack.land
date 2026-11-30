@@ -1,5 +1,8 @@
 import { expect, Page, test } from '@playwright/test';
 
+import { CHAPTERS } from '../components/Home/chapters';
+import { PORTFOLIO_SECTIONS } from '../components/Home/portfolioSections';
+
 // Choosing a page in the phone menu (components/Header/MobileNav): the page it
 // leaves never comes back, the menu stays until the next page is in and then
 // fades away evenly, and the sky sets off with the tap, ahead of the next
@@ -202,14 +205,34 @@ test('a card arrives in the new sky’s colours, with no fade to them', async ({
   );
 });
 
-test('a portfolio page keeps the sky it set off with', async ({ page }) => {
+// Portfolio turns the menu to its sections, each its title over its posts'
+// links; picking one opens the story at that post.
+test('a portfolio post opens the story there, keeping the sky it set off with', async ({
+  page,
+}) => {
   await page.goto('/contact');
   await openMenu(page);
   await record(page);
   await page.locator('.mobile-menu button', { hasText: 'Portfolio' }).tap();
-  await page.locator('.mobile-menu a', { hasText: 'Web Apps' }).tap();
-  await page.waitForURL('/portfolio/web-apps');
+  for (const { label, items } of PORTFOLIO_SECTIONS) {
+    const section = page
+      .locator('.mobile-menu')
+      .getByRole('group', { name: label });
+    await expect(section.getByText(label, { exact: true })).toBeVisible();
+    await expect(section.getByRole('link')).toHaveText(
+      items.map((item) => item.label),
+    );
+  }
+  await page.locator('.mobile-menu a', { hasText: 'Smart Bed' }).tap();
+  await page.waitForURL('/#smart-bed');
   await expect(page.locator('.mobile-menu.hidden')).toBeAttached();
+  const k = CHAPTERS.findIndex(({ id }) => id === 'smart-bed') + 1;
+  await expect(
+    page.locator('[data-post]').nth(k).getByRole('heading', {
+      name: 'Smart Bed',
+      exact: true,
+    }),
+  ).toBeInViewport();
   await page.waitForTimeout(500);
 
   const skies = new Set((await steps(page)).map(({ sky }) => sky));
@@ -238,7 +261,9 @@ test('the menu button fades the menu away and reopens it on its links', async ({
   await page.goto('/contact');
   await openMenu(page);
   await page.locator('.mobile-menu button', { hasText: 'Portfolio' }).tap();
-  await expect(page.locator('.mobile-menu a')).toHaveCount(2);
+  await expect(page.locator('.mobile-menu a')).toHaveCount(
+    PORTFOLIO_SECTIONS.flatMap(({ items }) => items).length,
+  );
   await record(page);
   await page.getByRole('button', { name: 'Menu', exact: true }).tap();
   await expect(page.locator('.mobile-menu.hidden')).toBeAttached();
@@ -286,11 +311,12 @@ test.describe('at a desktop size', () => {
   test('the sky sets off with a post turn’s scroll, not its key', async ({
     page,
   }) => {
-    await page.goto('/portfolio/web-apps');
+    // Opened at a portfolio post by its link.
+    await page.goto('/#this-website');
     await sceneUp(page);
     // The first card is still arriving for a moment (turnGate).
     await page.waitForTimeout(1600);
-    await page.evaluate(() => {
+    const from = await page.evaluate(() => {
       const scroller = document.getElementById('page')!;
       const start = sessionStorage.getItem('sky-station');
       const step = () => {
@@ -299,6 +325,7 @@ test.describe('at a desktop size', () => {
         Object.assign(window, { skyMovedAt: scroller.scrollTop });
       };
       step();
+      return scroller.scrollTop;
     });
     await page.keyboard.press('ArrowDown');
     // Waited for in the page, apart from where the page was: where software
@@ -312,7 +339,7 @@ test.describe('at a desktop size', () => {
       await page.evaluate(
         () => (window as unknown as { skyMovedAt: number }).skyMovedAt,
       ),
-    ).toBeGreaterThan(0);
+    ).toBeGreaterThan(from);
   });
 
   for (const reducedMotion of ['no-preference', 'reduce'] as const)

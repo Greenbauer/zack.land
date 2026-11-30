@@ -7,7 +7,7 @@ Each file has four sections. **Surfaces** lists the pages and route handlers the
 | Feature | Pages and routes |
 |---|---|
 | [Home and the site frame](home.md) | `/` (and the header, footer, background and 404 on every page) |
-| [Portfolio](portfolio.md) | `/portfolio`, `/portfolio/web-apps`, `/portfolio/miscellaneous` |
+| [Portfolio](portfolio.md) | the Portfolio menu, into the story at `/#<chapter>`; `/portfolio`, `/portfolio/web-apps`, `/portfolio/miscellaneous` redirect there |
 | [Work with me](work-with-me.md) | `/work-with-me` |
 | [Contact form](contact.md) | `/contact`, `/api/email` |
 

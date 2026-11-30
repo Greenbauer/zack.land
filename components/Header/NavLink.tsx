@@ -64,7 +64,16 @@ function NavLink(
       <Link
         href={path}
         className="group flex w-full text-center outline-none"
-        onClick={onClick}
+        onClick={(event) => {
+          // A link into the story while it is open goes there in place
+          // (Story.tsx listens for the change); the page is already here.
+          if (path.startsWith('/#') && location.pathname === '/') {
+            event.preventDefault();
+            history.pushState(null, '', path);
+            dispatchEvent(new HashChangeEvent('hashchange'));
+          }
+          onClick?.();
+        }}
         aria-current={isActive ? 'page' : undefined}
       >
         <div className={linkStyle({ isActive, isFirst })}>{label}</div>

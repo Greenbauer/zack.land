@@ -1,5 +1,8 @@
 import { expect, Page, test } from '@playwright/test';
 
+import { CHAPTERS } from '../components/Home/chapters';
+import { PORTFOLIO_SECTIONS } from '../components/Home/portfolioSections';
+
 // On a phone, More then Less on any post puts it back exactly as it was:
 // the same card, its images the same size and in the same place, and More
 // back where it was. Then it holds still (components/usePhoneWhole.ts,
@@ -7,8 +10,9 @@ import { expect, Page, test } from '@playwright/test';
 // e2e/more-less.e2e.ts`.
 
 test.use({ viewport: { width: 390, height: 844 } });
-// Every post of a page in one test, about 12 seconds each at rest: past the
-// suite's 90 seconds on a CI runner that draws the scene in software.
+// Every post of a portfolio section in one test, about 12 seconds each at
+// rest: past the suite's 90 seconds on a CI runner that draws the scene in
+// software.
 test.describe.configure({ timeout: 300_000 });
 
 // Chrome only, as the Cypress spec it replaces was. In WebKit (Playwright's,
@@ -76,23 +80,23 @@ const rest = async (page: Page, k: number) => {
     .toBe(true);
 };
 
-for (const path of ['/portfolio/miscellaneous', '/portfolio/web-apps'])
-  test(`More then Less puts every post on ${path} back as it was`, async ({
+// Each portfolio section's posts, on the story, each opened by its link (the
+// Portfolio menu's).
+for (const { label, items } of PORTFOLIO_SECTIONS)
+  test(`More then Less puts every ${label} post back as it was`, async ({
     page,
   }) => {
-    await page.goto(path);
+    await page.goto(items[0]!.path);
     // The page moves in after the intro (data-page-in, sceneReady.ts): in a
     // software-drawn WebKit that can be 10 seconds after the scene is up.
     await page
       .locator('html[data-page-in]')
       .waitFor({ state: 'attached', timeout: 30_000 });
-    const posts = await page.locator('[data-post]').count();
     let checked = 0;
-    for (let k = 0; k < posts; k++) {
-      await page.evaluate((k) => {
-        const post = document.querySelectorAll<HTMLElement>('[data-post]')[k]!;
-        document.getElementById('page')!.scrollTop = post.offsetTop;
-      }, k);
+    for (const { path } of items) {
+      const k = CHAPTERS.findIndex(({ id }) => `/#${id}` === path) + 1;
+      // Its link followed in place (the page is the story already).
+      await page.evaluate((path) => (location.hash = path.slice(1)), path);
       await page.waitForTimeout(3000);
       await rest(page, k);
       const before = await look(page, k);
@@ -124,6 +128,6 @@ for (const path of ['/portfolio/miscellaneous', '/portfolio/web-apps'])
       }, k);
       expect(changes, `${name} changes while still`).toBeLessThanOrEqual(2);
     }
-    // A page whose posts all show whole would check nothing.
+    // A section whose posts all show whole would check nothing.
     expect(checked, 'posts with More').toBeGreaterThan(0);
   });

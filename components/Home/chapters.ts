@@ -33,7 +33,7 @@ export type Chapter = {
   seconds: number;
 };
 
-const [thisWebsite, bannerEyewear, tripPlanner] = webApps;
+const [thisWebsite, bannerEyewear, tripPlanner, perfSealers] = webApps;
 const [smartBed, loungeChair, sortingRobot, shofarMount] = miscellaneous;
 
 // Texas Tech's tortillas: it winces as each hits it, then laughs it off.
@@ -89,6 +89,16 @@ export const CHAPTERS: Chapter[] = [
     beats: [
       { at: 0, face: { smile: 0.5 }, look: 'card' },
       { at: 3, face: { smile: 0.8, browsUp: 0.5 }, look: 'camera' },
+    ],
+  },
+  {
+    // A client from those years he still builds for: the portfolio's post.
+    id: 'perf-sealers',
+    content: perfSealers!,
+    seconds: 8,
+    beats: [
+      { at: 0, face: { smile: 0.4 }, look: 'card' },
+      { at: 3, face: { smile: 0.6, browsUp: 0.3 }, look: 'camera' },
     ],
   },
   {

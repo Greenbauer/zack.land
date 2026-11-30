@@ -1,5 +1,8 @@
 import { expect as expectNow, Page, test } from '@playwright/test';
 
+import { CHAPTERS } from '../components/Home/chapters';
+import { PORTFOLIO_SECTIONS } from '../components/Home/portfolioSections';
+
 // The phone menu by keyboard, the pages' headings and landmarks, focus and an
 // announcement on a page turn, the scene held still with reduced motion, and
 // the titles in a forced-colours mode (findings A1, A5, A7, A9, A14 and E4 of
@@ -46,14 +49,16 @@ test.describe('the phone menu', () => {
     }
     expect(stops).toEqual(['Home', 'Portfolio', 'Work with me', 'Contact']);
 
-    // Portfolio turns the menu to its pages, focus on the way back.
+    // Portfolio turns the menu to its posts, focus on the way back; their
+    // sections' titles are no Tab stops.
+    const items = PORTFOLIO_SECTIONS.flatMap((section) => section.items);
     await page.keyboard.press(`Shift+${tabKey()}`);
     await page.keyboard.press(`Shift+${tabKey()}`);
     await page.keyboard.press('Enter');
-    await expect(page.locator('.mobile-menu a')).toHaveCount(2);
+    await expect(page.locator('.mobile-menu a')).toHaveCount(items.length);
     expect(await focusedName(page)).toContain('Portfolio');
     await page.keyboard.press(tabKey());
-    expect(await focusedName(page)).toBe('Web Apps');
+    expect(await focusedName(page)).toBe(items[0]!.label);
     await page.keyboard.press(`Shift+${tabKey()}`);
     await page.keyboard.press('Enter');
     expect(await focusedName(page)).toBe('Portfolio');
@@ -66,8 +71,8 @@ test.describe('the phone menu', () => {
 
 for (const [path, title] of [
   ['/', "Zack Greenbauer's"],
-  ['/portfolio/web-apps', 'Web Apps'],
-  ['/portfolio/miscellaneous', 'Miscellaneous'],
+  // Opened at a post by the Portfolio menu's link: the same page.
+  ['/#smart-bed', "Zack Greenbauer's"],
   ['/work-with-me', 'Work With Me'],
   ['/contact', 'Contact Me'],
   ['/no-such-page', '404 - Page not found'],
@@ -100,15 +105,25 @@ test.describe('a page turn', () => {
   test('by a key or an arrow focuses and names the post it lands on', async ({
     page,
   }) => {
-    await opened(page, '/portfolio/web-apps');
-    const titles = await page.locator('[data-post-title]').allTextContents();
-    expect(titles).toHaveLength(4);
+    // Miscellaneous's posts, in turn on the story, opened at the first by
+    // its link, which names it as a turn does.
+    const first = CHAPTERS.findIndex(({ id }) => id === 'smart-bed') + 1;
+    const posts = CHAPTERS.length + 1;
+    const said = (k: number) =>
+      expect(status(page)).toHaveText(
+        `${CHAPTERS[first + k - 1]!.content.name}, ${first + k + 1} of ${posts}`,
+      );
     const arrived = async (k: number) => {
-      await expect(status(page)).toHaveText(`${titles[k]}, ${k + 1} of 4`);
+      await said(k);
       await expect(
-        page.getByRole('heading', { name: titles[k], exact: true }),
+        page.getByRole('heading', {
+          name: CHAPTERS[first + k - 1]!.content.name,
+          exact: true,
+        }),
       ).toBeFocused();
     };
+    await opened(page, '/#smart-bed');
+    await said(0);
     await page.keyboard.press('ArrowDown');
     await arrived(1);
     // From the title, the keys still turn the page.
@@ -121,12 +136,13 @@ test.describe('a page turn', () => {
   });
 
   test('by the wheel moves no focus and says nothing', async ({ page }) => {
-    await opened(page, '/portfolio/web-apps');
+    // From the story's opening, which no turn has announced.
+    await opened(page, '/');
     await page.mouse.move(640, 400);
     await page.mouse.wheel(0, 300);
     await page.waitForTimeout(2500);
-    const second = page.locator('[data-post-title]').nth(1);
-    await expect(second).toBeVisible();
+    const next = page.locator('[data-post-title]').first();
+    await expect(next).toBeVisible();
     await expect(status(page)).toHaveText('');
     expect(
       await page.evaluate(() => document.activeElement === document.body),

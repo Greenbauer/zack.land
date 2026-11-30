@@ -1,14 +1,14 @@
 import { expect, Page, test } from '@playwright/test';
 
-import miscellaneous from '../app/(root)/portfolio/miscellaneous/Contents';
-import webApps from '../app/(root)/portfolio/web-apps/Contents';
 import { CHAPTERS } from '../components/Home/chapters';
+import { PORTFOLIO_SECTIONS } from '../components/Home/portfolioSections';
 
 // The home page's story (components/Home/Story.tsx): the name, then a
-// chapter per page turn, each a post exactly as the portfolio shows its
-// posts, while the head reacts and the scene brings each chapter's prop
-// (named on the page as data-story-prop). Against a built site: `npx
-// playwright test e2e/home-story.e2e.ts`.
+// chapter per page turn, each a post (components/Post.tsx), while the head
+// reacts and the scene brings each chapter's prop (named on the page as
+// data-story-prop). A link into it (/#smart-bed, the header's Portfolio
+// menu) opens it at that chapter. Against a built site: `npx playwright test
+// e2e/home-story.e2e.ts`.
 
 // Every chapter in turn: on CI's runner, which draws the scene in software,
 // about 18 seconds a chapter.
@@ -64,6 +64,16 @@ async function open(page: Page, path = '/') {
   await page.waitForTimeout(1500);
 }
 
+// The chapter a link names (/#smart-bed), and the page opened by that link:
+// on its post, its card in, and the pager ready to turn from there.
+const chapterOf = (id: string) => CHAPTERS.findIndex((c) => c.id === id);
+async function openAt(page: Page, id: string) {
+  await page.goto(`/#${id}`);
+  // A big window drawn in software (CI's WebKit) is slow to bring the card in.
+  await expect(title(page, chapterOf(id))).toBeVisible({ timeout: 30_000 });
+  await page.waitForTimeout(1500);
+}
+
 test.describe('on a wide screen', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -107,52 +117,74 @@ test.describe('on a wide screen', () => {
     ).toHaveAttribute('href', '/work-with-me');
   });
 
-  test('a chapter is the same post its portfolio page shows', async ({
+  test('a chapter opened by its link is the same post a turn brings', async ({
     page,
   }) => {
-    const k = CHAPTERS.findIndex((c) => c.id === 'banner-eyewear');
+    const k = chapterOf('banner-eyewear');
+    // Opened by its link (the Portfolio menu's), straight to its card.
+    await openAt(page, 'banner-eyewear');
+    await expect(title(page, k)).toHaveText('Banner Eyewear');
+    const card = await post(page, k).locator('section').innerText();
+    const tiles = await post(page, k).locator('.collage-tile').count();
+    expect(tiles).toBeGreaterThan(0);
+
+    // Turned to from the opening, it is the same.
     await open(page);
     for (let n = 0; n <= k; n++) {
       await turn(page);
       await expect(title(page, n)).toBeVisible();
       await page.waitForTimeout(1500);
     }
-    const card = await post(page, k).locator('section').innerText();
-    const tiles = await post(page, k).locator('.collage-tile').count();
-
-    // On Web Apps it is the second post: turned to, so its card shows.
-    await open(page, '/portfolio/web-apps');
-    await turn(page);
-    const there = page.locator('[data-post]').nth(1);
-    await expect(there.locator('section h2')).toHaveText('Banner Eyewear');
-    await expect(there.locator('section h2')).toBeVisible();
-    expect(await there.locator('section').innerText()).toBe(card);
-    expect(await there.locator('.collage-tile').count()).toBe(tiles);
+    expect(await post(page, k).locator('section').innerText()).toBe(card);
+    expect(await post(page, k).locator('.collage-tile').count()).toBe(tiles);
   });
 
-  // Reached from the menu, a portfolio post that is also a chapter brings
-  // the head the same prop it brings in the story (useChapterCues.ts), and
-  // one that is not brings none.
-  for (const [path, names] of [
-    ['/portfolio/web-apps', webApps],
-    ['/portfolio/miscellaneous', miscellaneous],
-  ] as const)
-    test(`each post on ${path} brings its chapter's prop`, async ({ page }) => {
-      await open(page, path);
-      for (const [k, { name }] of names.entries()) {
-        if (k > 0) await turn(page);
-        const card = page.locator('[data-post]').nth(k).locator('section h2');
-        await expect(card).toBeVisible({ timeout: 20_000 });
-        await expect(card).toHaveText(name);
-        const chapter = CHAPTERS.find((c) => c.content.name === name);
+  // Each post the Portfolio menu offers is a chapter: its link opens the
+  // story there, and the head brings the prop it brings in the story
+  // (useChapterCues.ts), or none.
+  for (const { label, items } of PORTFOLIO_SECTIONS)
+    for (const { label: name, path } of items)
+      test(`${label}: ${name} opens the story at its chapter, with its prop`, async ({
+        page,
+      }) => {
+        const id = path.slice(2);
+        const chapter = CHAPTERS[chapterOf(id)]!;
+        await openAt(page, id);
+        await expect(title(page, chapterOf(id))).toHaveText(name);
+        expect(await shownChapter(page)).toBe(chapterOf(id));
         await expect(page.locator('html')).toHaveAttribute(
           'data-story-prop',
-          chapter?.prop ?? '',
+          chapter.prop ?? '',
           { timeout: 20_000 },
         );
-        await page.waitForTimeout(1500);
-      }
-    });
+      });
+
+  // The Portfolio menu on the story itself: the page stays, and the story
+  // moves to the post picked (NavLink.tsx, Story.tsx).
+  test('a Portfolio menu item picked on the story moves it there in place', async ({
+    page,
+  }) => {
+    await open(page);
+    // Marked on this page: a load of a new one would lose it.
+    await page.evaluate(() => Object.assign(window, { samePage: true }));
+    for (const id of ['smart-bed', 'this-website']) {
+      const { label } = PORTFOLIO_SECTIONS.flatMap((s) => s.items).find(
+        ({ path }) => path === `/#${id}`,
+      )!;
+      await page.locator('[data-nav-dropdown]').click();
+      await page
+        .locator('[data-glass-over]')
+        .getByRole('link', { name: label, exact: true })
+        .click();
+      await expect(page).toHaveURL(new RegExp(`/#${id}$`));
+      await expect(title(page, chapterOf(id))).toBeVisible({ timeout: 20_000 });
+      await expect(title(page, chapterOf(id))).toBeInViewport();
+      await expect(page.locator('[data-glass-over]')).toBeHidden();
+      expect(await shownChapter(page)).toBe(chapterOf(id));
+      expect(await page.evaluate(() => 'samePage' in window)).toBe(true);
+      await page.waitForTimeout(1500);
+    }
+  });
 
   test('Watch plays the story and a wheel or a key stops it', async ({
     page,
@@ -219,15 +251,13 @@ test.describe('on a tall laptop window', () => {
   test.use({ viewport: { width: 1400, height: 1259 } });
 
   test("the lounge chair's photos still sit side by side", async ({ page }) => {
-    await open(page, '/portfolio/miscellaneous');
-    await turn(page);
-    const chair = page.locator('[data-post]').nth(1);
+    // A window this big is slow to draw in software (CI's WebKit), so the
+    // card and its tiles get time to arrive and settle (openAt).
+    await openAt(page, 'lounge-chair');
+    const chair = post(page, chapterOf('lounge-chair'));
     await expect(chair.locator('section h2')).toHaveText(
       'Parametric Lounge Chair',
     );
-    // A window this big is slow to draw in software (CI's WebKit), so the
-    // card and its tiles get time to arrive and settle.
-    await expect(chair.locator('section h2')).toBeVisible({ timeout: 30_000 });
     const tops = () =>
       chair
         .locator('.collage-tile')
@@ -249,7 +279,7 @@ test.describe('on a tall laptop window', () => {
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 375, height: 812 }, hasTouch: true });
 
-  test('shows a chapter as the portfolio shows a post, pictures over its card', async ({
+  test('shows a chapter as a post, pictures over its card', async ({
     page,
   }) => {
     // The second chapter: the first (Texas Tech) is told by the head alone.

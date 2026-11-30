@@ -18,14 +18,11 @@ import useHeldCard, { PostPlace } from './useHeldCard';
 import useMoreMotion from './useMoreMotion';
 import usePhoneWhole from './usePhoneWhole';
 
-// `isFirst`: the page's first post, in view as the page opens, whose
-// pictures load first. `onShown`: told when the post becomes the one in view
-// and when it stops being so, with its card (the head reacts to a post that
-// is a chapter of the story, on the home page and the portfolio pages alike:
-// components/Home/useChapterCues.ts).
+// `onShown`: told when the post becomes the one in view and when it stops
+// being so, with its card (the head reacts to a post that is a chapter of
+// the story: components/Home/useChapterCues.ts).
 type PostProps = {
   content: Content;
-  isFirst?: boolean;
   onShown?: (_shown: boolean, _card: HTMLElement | null) => void;
 };
 
@@ -56,7 +53,7 @@ const CONTENT_IN =
 const CONTENT_OUT =
   'opacity-0 [transition:opacity_var(--card-leave)_linear] motion-reduce:[transition:opacity_0.4s_ease-in]';
 
-export default function Post({ content, isFirst = false, onShown }: PostProps) {
+export default function Post({ content, onShown }: PostProps) {
   const {
     name,
     mediaSources,
@@ -170,7 +167,6 @@ export default function Post({ content, isFirst = false, onShown }: PostProps) {
           mediaSources={mediaSources}
           cardRef={cardRef}
           isShown={isCurrent}
-          isEager={isFirst}
           style={{ marginLeft: 'var(--head-clear, 0px)' }}
           className={`-mb-2 min-h-0 flex-1 ${isOpen || isTooShort ? 'hidden' : 'block'}`}
         />

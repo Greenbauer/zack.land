@@ -16,7 +16,7 @@ const pageIn = (page: Page) =>
 test('back while the page moves out stays where back went', async ({
   page,
 }) => {
-  await page.goto('/portfolio/web-apps');
+  await page.goto('/work-with-me');
   await pageIn(page);
   // To the home page by its header link, so there is a page to go back to.
   await page
@@ -47,10 +47,10 @@ test('back while the page moves out stays where back went', async ({
   // may skip an entry the page added long after a click (as a slow CI
   // runner's can), which no visitor's Back button does.
   await page.goBack({ waitUntil: 'commit' });
-  await expect(page).toHaveURL(/\/portfolio\/web-apps$/);
+  await expect(page).toHaveURL(/\/work-with-me$/);
   // The timers run again, well past the moment the site would have gone on.
   await page.clock.resume();
   await page.waitForTimeout(2500);
-  await expect(page).toHaveURL(/\/portfolio\/web-apps$/);
-  await expect(page.locator('[data-post]').first()).toBeVisible();
+  await expect(page).toHaveURL(/\/work-with-me$/);
+  await expect(page.locator('section article').first()).toBeVisible();
 });

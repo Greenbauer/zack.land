@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 
+import { PORTFOLIO_SECTIONS } from '../components/Home/portfolioSections';
 import { SITE_URL as SITE } from '../utils/site';
 
 // What a search engine or a link preview reads from each page's served HTML
@@ -7,13 +8,13 @@ import { SITE_URL as SITE } from '../utils/site';
 // Chrome's project. Then the header's dropdown, whose closed pane is in that
 // HTML. Against a built site: `npx playwright test e2e/seo`.
 
+// The Portfolio menu's links into the story (/#smart-bed), each a post.
+const STORY_LINKS = PORTFOLIO_SECTIONS.flatMap(({ items }) =>
+  items.map(({ path }) => path),
+);
+
 const pages = [
   { path: '/', title: 'Zack Greenbauer' },
-  { path: '/portfolio/web-apps', title: 'Web Apps - Zack Greenbauer' },
-  {
-    path: '/portfolio/miscellaneous',
-    title: 'Miscellaneous - Zack Greenbauer',
-  },
   { path: '/work-with-me', title: 'Work With Me - Zack Greenbauer' },
   { path: '/contact', title: 'Contact - Zack Greenbauer' },
 ];
@@ -42,12 +43,12 @@ test.describe('the served HTML', () => {
       expect(meta(html, 'theme-color')).toBe('#010018');
     });
 
-    test(`${path} links both portfolio pages in its HTML`, async ({
+    test(`${path} links every portfolio post in its HTML`, async ({
       request,
     }) => {
       const html = await (await request.get(path)).text();
-      expect(html).toContain('href="/portfolio/web-apps"');
-      expect(html).toContain('href="/portfolio/miscellaneous"');
+      expect(STORY_LINKS).toHaveLength(8);
+      for (const link of STORY_LINKS) expect(html).toContain(`href="${link}"`);
     });
   }
 
@@ -64,11 +65,19 @@ test.describe('the served HTML', () => {
     expect(types).toEqual(['WebSite', 'Person']);
   });
 
-  test('/portfolio moves to Web Apps for good', async ({ request }) => {
-    const response = await request.get('/portfolio', { maxRedirects: 0 });
-    expect(response.status()).toBe(308);
-    expect(response.headers().location).toBe('/portfolio/web-apps');
-  });
+  // The portfolio's old pages go to the story, at their first post, for good.
+  for (const [from, to] of [
+    ['/portfolio', '/#banner-eyewear'],
+    ['/portfolio/web-apps', '/#banner-eyewear'],
+    ['/portfolio/miscellaneous', '/#smart-bed'],
+  ] as const)
+    test(`${from} moves to the story at ${to} for good`, async ({
+      request,
+    }) => {
+      const response = await request.get(from, { maxRedirects: 0 });
+      expect(response.status()).toBe(308);
+      expect(response.headers().location).toBe(to);
+    });
 
   test('a missing page serves its 404 title', async ({ request }) => {
     const response = await request.get('/no-such-page');
@@ -106,7 +115,7 @@ test.describe('the closed Portfolio dropdown', () => {
     await closed();
 
     // Tab from the top passes Home, Portfolio and Contact, and never a
-    // portfolio link. (WebKit, like Safari, skips links without Option.)
+    // link of the pane. (WebKit, like Safari, skips links without Option.)
     const tab = test.info().project.name === 'webkit' ? 'Alt+Tab' : 'Tab';
     const focused: (string | null)[] = [];
     for (let i = 0; i < 6; i++) {
@@ -115,12 +124,13 @@ test.describe('the closed Portfolio dropdown', () => {
         await page.evaluate(() => document.activeElement!.getAttribute('href')),
       );
     }
-    expect(focused).not.toContain('/portfolio/web-apps');
-    expect(focused).not.toContain('/portfolio/miscellaneous');
+    for (const link of STORY_LINKS) expect(focused).not.toContain(link);
 
     // Opened, it takes its lens layer; closed again, it lets it go.
     await page.locator('[data-nav-dropdown]').click();
-    await expect(pane.getByRole('link', { name: 'Web Apps' })).toBeVisible();
+    await expect(
+      pane.getByRole('link', { name: 'Banner Eyewear', exact: true }),
+    ).toBeVisible();
     await expect.poll(lens).toBe(true);
     await page.keyboard.press('Escape');
     await expect(pane).toBeHidden();

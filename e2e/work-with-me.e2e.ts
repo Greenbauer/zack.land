@@ -126,10 +126,6 @@ test('the header links to the page, which shows the offer and its price', async 
       { exact: false },
     ),
   ).toBeAttached();
-  await expect(page.getByRole('link', { name: 'See my work' })).toHaveAttribute(
-    'href',
-    '/portfolio',
-  );
   await expect(
     page.getByRole('link', { name: 'Vibe Verifier on GitHub' }),
   ).toHaveAttribute('href', 'https://github.com/Greenbauer/vibe-verifier');
@@ -139,6 +135,14 @@ test('the header links to the page, which shows the offer and its price', async 
   await expect(email).not.toBeInViewport();
   await page.getByRole('link', { name: 'Get a free draft' }).click();
   await expect(email).toBeInViewport();
+
+  // See my work opens the portfolio: the home page's story, at its first
+  // portfolio post.
+  await page.getByRole('link', { name: 'See my work' }).click();
+  await page.waitForURL('**/#banner-eyewear');
+  await expect(
+    page.getByRole('heading', { name: 'Banner Eyewear', exact: true }),
+  ).toBeInViewport();
 });
 
 test('sends a build request with the email and the answer, then says so', async ({
@@ -194,8 +198,9 @@ test('the footer speaks to each audience, and here jumps to the form', async ({
 }) => {
   const footer = page.getByRole('contentinfo');
 
-  // Every page but Work with me and Contact: a home and a portfolio page.
-  for (const path of ['/', '/portfolio/web-apps']) {
+  // Every page but Work with me and Contact: the home page, as it opens and
+  // opened at a portfolio post.
+  for (const path of ['/', '/#smart-bed']) {
     await opened(page, path);
     await expect(footer).toContainText(
       'Hiring a developer, or have a task that repeats?',

@@ -7,16 +7,9 @@ import { headMood } from '@/components/Background/headMood';
 import { lookOrigin } from '@/components/Background/headPlace';
 import type { StoryCue } from '@/components/Background/storyCue';
 import { Turn, TURN_EVENT } from '@/components/PageScroller/pageGlide';
-import { Content } from '@/types';
 
-import { Chapter, CHAPTERS } from './chapters';
+import { Chapter } from './chapters';
 import { LEAD_SECONDS } from './watch';
-
-// The story's chapter told by a portfolio post, if any: the portfolio shows
-// the same post, so it brings the same beats and prop. Found by name, as a
-// page's posts reach the browser as copies.
-export const chapterFor = (content: Content): Chapter | null =>
-  CHAPTERS.find((chapter) => chapter.content.name === content.name) ?? null;
 
 // Where a card rests, as a look target for the head: a fixed box's offsets
 // leave out the slide it is still part way through.
@@ -45,11 +38,10 @@ function bring(chapter: Chapter, card: HTMLElement | null): number {
   return cue.since;
 }
 
-// The head's cues for a page of posts (`chapters`: the chapter each post
-// tells, in the page's order, null for one that tells none), on the home
-// page's story and on the portfolio pages alike, so a post looks the same
-// however it is reached: as each arrives the head plays its beats and brings
-// its prop (headMood.cue, read by the scene). Returns each post's onShown
+// The head's cues for the story's posts (`chapters`: the chapter each post
+// tells, in the page's order, null for one that tells none, the opening): as
+// each arrives the head plays its beats and brings its prop (headMood.cue,
+// read by the scene). Returns each post's onShown
 // (Post.tsx); `told` hears of each, with when its beats start.
 export default function useChapterCues(
   chapters: readonly (Chapter | null)[],
@@ -66,7 +58,7 @@ export default function useChapterCues(
         return;
       }
       // Brought before `told` is asked: an optional call skips its
-      // arguments when there is no `told` (the portfolio pages).
+      // arguments when there is no `told`.
       const since = chapter ? bring(chapter, card) : 0;
       if (!chapter) headMood.cue = null;
       told?.(k, true, since);

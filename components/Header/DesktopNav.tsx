@@ -14,16 +14,15 @@ export default function DesktopNav({ pathname, routes }: DesktopNavProps) {
           first link's word starts at the frame's edge, in line with the
           footer's icons and the page below. */}
       <div className="relative -ml-6 flex w-auto flex-row focus:outline-none">
-        {routes.map(({ label, path, children }) => {
+        {routes.map(({ label, path, sections }) => {
           const isActive = isRouteActive(path, pathname);
 
-          return children ? (
+          return sections ? (
             <NavDropdown
               key={label}
               label={label}
               isActive={isActive}
-              pathname={pathname}
-              items={children}
+              sections={sections}
             />
           ) : (
             <NavLink
