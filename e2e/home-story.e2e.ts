@@ -186,6 +186,28 @@ test.describe('on a wide screen', () => {
     }
   });
 
+  test('the Portfolio menu on another page lists its sections and opens the story at a post', async ({
+    page,
+  }) => {
+    await page.goto('/contact');
+    await page.waitForTimeout(1500);
+    await page.locator('[data-nav-dropdown]').click();
+    const pane = page.locator('[data-glass-over]');
+    for (const { label, items } of PORTFOLIO_SECTIONS) {
+      const section = pane.getByRole('group', { name: label });
+      await expect(section.getByText(label, { exact: true })).toBeVisible();
+      await expect(section.getByRole('link')).toHaveText(
+        items.map((item) => item.label),
+      );
+    }
+    await pane.getByRole('link', { name: 'Smart Bed', exact: true }).click();
+    await page.waitForURL('/#smart-bed');
+    const bed = chapterOf('smart-bed');
+    await expect(title(page, bed)).toBeVisible({ timeout: 30_000 });
+    await expect(title(page, bed)).toBeInViewport();
+    expect(await shownChapter(page)).toBe(bed);
+  });
+
   test('Watch plays the story and a wheel or a key stops it', async ({
     page,
   }) => {

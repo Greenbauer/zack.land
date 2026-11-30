@@ -309,6 +309,8 @@ export default function SnapPager() {
       announceTurn({ to });
       scroller.style.scrollSnapType = 'none';
       scroller.scrollTop = span[0];
+      // Followed: the sky's view is the post now (skyViews.ts).
+      scroller.setAttribute('data-linked', '');
       take();
       fitSnap();
       arrive(scroller, to, LINKED_FOCUS_MS);
@@ -328,6 +330,7 @@ export default function SnapPager() {
       scroller.removeEventListener('scroll', remember);
       scroller.style.scrollSnapType = '';
       scroller.style.removeProperty('--turn-delay');
+      scroller.removeAttribute('data-linked');
       scroller.removeEventListener('wheel', onWheel);
       scroller.removeEventListener('touchstart', onTouchStart);
       scroller.removeEventListener('touchmove', onTouchMove);

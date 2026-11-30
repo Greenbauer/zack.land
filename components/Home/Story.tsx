@@ -33,6 +33,8 @@ export default function Story() {
   const [index, setIndex] = useState(-1);
   const [since, setSince] = useState(0);
   const [isWatching, setWatching] = useState(false);
+  // The chapter a link into the story opened it at: its pictures load first.
+  const [opensAt, setOpensAt] = useState<string | null>(null);
   const isStill = useReducedMotion();
 
   // The chapter in view, and when its beats start, for Watch.
@@ -52,7 +54,9 @@ export default function Story() {
   useEffect(() => {
     const go = () => {
       const k = CHAPTERS.findIndex(({ id }) => `#${id}` === location.hash);
-      if (k >= 0) requestPost(k + 1);
+      if (k < 0) return;
+      setOpensAt(CHAPTERS[k]!.id);
+      requestPost(k + 1);
     };
     go();
     addEventListener('hashchange', go);
@@ -127,6 +131,8 @@ export default function Story() {
           <Post
             key={chapter.id}
             content={chapter.content}
+            anchor={chapter.id}
+            isFirst={chapter.id === opensAt}
             onShown={handlers[k + 1]}
           />
         ))}

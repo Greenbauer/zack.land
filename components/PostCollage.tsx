@@ -29,6 +29,7 @@ export default function PostCollage({
   mediaSources,
   cardRef,
   isShown,
+  isEager = false,
   className = '',
   style,
 }: {
@@ -36,6 +37,11 @@ export default function PostCollage({
   // The post's card, faded away while a video plays.
   cardRef: RefObject<HTMLElement | null>;
   isShown: boolean;
+  // Its pictures load at once and first: the post the page opens at (a
+  // link into the story). Every other
+  // post draws its pictures only once the page is in (data-page-in), so
+  // they don't download under the dark screen alongside the scene's files.
+  isEager?: boolean;
   className?: string;
   style?: CSSProperties;
 }) {
@@ -115,9 +121,7 @@ export default function PostCollage({
   const isLaidOut = size.width > 0 && size.height > 0;
   const [isPageIn, setIsPageIn] = useState(false);
   useEffect(() => whenPageIn(() => setIsPageIn(true)), []);
-  // A post draws its pictures only once the page is in (data-page-in), so
-  // they don't download under the dark screen alongside the scene's files.
-  const isDrawn = isPageIn;
+  const isDrawn = isEager || isPageIn;
   // The melt runs over the pictures there are, so it waits for them: a post
   // turned to as the camera comes out of the mouth, before the page is in,
   // melts in once they are drawn.
@@ -177,7 +181,7 @@ export default function PostCollage({
               // A press outside the playing YouTube video stops only it.
               paused={!isShown || (isVideo && isDismissed)}
               shownWidth={laidOut.width}
-              load={isDrawn ? 'now' : 'held'}
+              load={isEager ? 'first' : isDrawn ? 'now' : 'held'}
             />
           </div>
         );

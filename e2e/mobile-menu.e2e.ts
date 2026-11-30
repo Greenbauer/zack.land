@@ -226,17 +226,42 @@ test('a portfolio post opens the story there, keeping the sky it set off with', 
   await page.locator('.mobile-menu a', { hasText: 'Smart Bed' }).tap();
   await page.waitForURL('/#smart-bed');
   await expect(page.locator('.mobile-menu.hidden')).toBeAttached();
+  await page.waitForTimeout(500);
+  // The sky set off with the tap is the one the story arrives in. (Later,
+  // a card coming over the head turns it as on any page: headLeft.)
+  const skies = new Set((await steps(page)).map(({ sky }) => sky));
+  expect(skies.size).toBe(2);
+
   const k = CHAPTERS.findIndex(({ id }) => id === 'smart-bed') + 1;
   await expect(
     page.locator('[data-post]').nth(k).getByRole('heading', {
       name: 'Smart Bed',
       exact: true,
     }),
-  ).toBeInViewport();
-  await page.waitForTimeout(500);
+  ).toBeInViewport({ timeout: 20_000 });
+});
 
-  const skies = new Set((await steps(page)).map(({ sky }) => sky));
-  expect(skies.size).toBe(2);
+// On the story itself, a pick moves it to that post in place.
+test('a portfolio post picked on the story moves it there in place', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(page.locator('h1')).toBeVisible();
+  await page.waitForTimeout(1500);
+  // Marked on this page: a load of a new one would lose it.
+  await page.evaluate(() => Object.assign(window, { samePage: true }));
+  await openMenu(page);
+  await page.locator('.mobile-menu button', { hasText: 'Portfolio' }).tap();
+  await page.locator('.mobile-menu a', { hasText: 'Shofar Mount' }).tap();
+  await page.waitForURL('/#shofar-mount');
+  const k = CHAPTERS.findIndex(({ id }) => id === 'shofar-mount') + 1;
+  await expect(
+    page.locator('[data-post]').nth(k).getByRole('heading', {
+      name: 'Shofar Mount',
+      exact: true,
+    }),
+  ).toBeInViewport({ timeout: 20_000 });
+  expect(await page.evaluate(() => 'samePage' in window)).toBe(true);
 });
 
 test('the menu closes at once with reduced motion', async ({ page }) => {

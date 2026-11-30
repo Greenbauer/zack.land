@@ -1,7 +1,7 @@
 import { postSpans } from '@/components/PageScroller/pageGlide';
 
 // Where the sky sits for each view of the site: each page, and each post of
-// the portfolio pages, turns the sky to its own home (a station), so every
+// the story, turns the sky to its own home (a station), so every
 // view shows a different part of the dawn, and the pointer only turns it a
 // little from there (`reach`), never so far that the text over it would
 // switch between light and dark. The stations and their reaches were picked
@@ -38,7 +38,7 @@ export const DARK_SKIES: Station[] = [
 ];
 export const STATIONS = [...LIGHT_SKIES, ...DARK_SKIES];
 
-// The view on screen: the page, and on a portfolio page the post in view.
+// The view on screen: the page, and on a page of posts the post in view.
 export function viewOnScreen(): string {
   const page = location.pathname;
   const scroller = document.getElementById('page');
@@ -51,7 +51,17 @@ export function viewOnScreen(): string {
       at < s[0] ? s[0] - at : at > s[1] ? at - s[1] : 0;
     if (gap([start, end]) < gap(spans[nearest]!)) nearest = k;
   });
-  return `${page}#${nearest}`;
+  // A link into the page's posts (/#smart-bed, the post's data-anchor) not
+  // yet followed: the view is already that post, until the pager has taken
+  // the page there (data-linked, SnapPager.tsx). WebKit read the opening in
+  // between, as a view of its own, and the sky moved again for the post.
+  const linked = scroller.hasAttribute('data-linked')
+    ? -1
+    : [...scroller.querySelectorAll<HTMLElement>('[data-post]')].findIndex(
+        ({ dataset }) =>
+          !!dataset.anchor && `#${dataset.anchor}` === location.hash,
+      );
+  return `${page}#${nearest === 0 && linked > 0 ? linked : nearest}`;
 }
 
 // The view the site has set off for, ahead of its arrival: a page whose link
@@ -126,7 +136,7 @@ export function currentView(): string {
 }
 
 // A fresh sky for every view of the site, picked with `random`: each time
-// the view changes (another page, or another post of a portfolio page) the
+// the view changes (another page, or another post) the
 // sky moves to a station picked at random from the other side, light for
 // dark or dark for light: the stations on one side lie close together, so a
 // move within it hardly shows, and a move across goes well round the sky. The

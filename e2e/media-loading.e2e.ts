@@ -84,24 +84,24 @@ test.describe("a post's pictures and loops", () => {
     deviceScaleFactor: 2,
   });
 
-  // Every post draws its pictures only once the page is in, the post opened
-  // too, so none download under the dark screen alongside the scene's files.
-  test('under the dark screen, no post loads its pictures', async ({
+  // The post a link opens the story at loads its pictures at once and
+  // first; every other post draws its own only once the page is in, so they
+  // don't download under the dark screen alongside the scene's files.
+  test('under the dark screen, only the post opened loads its pictures', async ({
     page,
   }) => {
     const requests = await openWatched(page, '/#smart-bed');
-    // They follow once the page is in, the post opened's and the rest,
-    // before they are paged to.
-    for (const name of ['bed-', 'shofar'])
-      await expect
-        .poll(async () =>
-          (await requests()).filter(({ url }) => url.includes(name)),
-        )
-        .not.toHaveLength(0);
+    // The rest follow once the page is in, before they are paged to.
+    await expect
+      .poll(async () =>
+        (await requests()).filter(({ url }) => url.includes('shofar')),
+      )
+      .not.toHaveLength(0);
     const early = (await requests()).filter(
       ({ url, afterPageIn }) => url.includes('/_next/image') && !afterPageIn,
     );
-    expect(early).toEqual([]);
+    expect(early.length).toBeGreaterThan(0);
+    for (const { url } of early) expect(url).toContain('bed-');
   });
 
   test("each picture is fetched at its tile's size", async ({ page }) => {

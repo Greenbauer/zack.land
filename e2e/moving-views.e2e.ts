@@ -346,6 +346,31 @@ const shownCards = (page: Page) =>
       return card && getComputedStyle(card).visibility === 'visible' ? [k] : [];
     }),
   );
+// Pages down through post `index` to the next, then back up to its top,
+// each key press a stop (`stop`); returns how many stops ended at the end of
+// a post laid open taller than the page.
+async function throughAndBack(
+  page: Page,
+  index: number,
+  stop: (_key: string, _index: number) => Promise<number>,
+) {
+  let ends = 0;
+  for (let k = 0; k < 10; k++) {
+    if ((await stop('PageDown', index)) !== index) break;
+    if ((await look(page, index)).atEnd) ends++;
+  }
+  expect((await look(page, index)).on, 'came to the next post').toBe(index + 1);
+  for (let k = 0; k < 10; k++) {
+    await stop('PageUp', index);
+    const now = await look(page, index);
+    if (now.atEnd) ends++;
+    if (now.on === index && now.offPost <= 1 && !now.atEnd) break;
+  }
+  const back = await look(page, index);
+  expect(back.on, 'came back to the post').toBe(index);
+  expect(back.offPost, "at the post's top").toBeLessThanOrEqual(1);
+  return ends;
+}
 test.describe('phone on its side, a card at every stop', () => {
   test.use({ isMobile: true, hasTouch: true });
   for (const reducedMotion of ['reduce', 'no-preference'] as const)
@@ -390,24 +415,7 @@ test.describe('phone on its side, a card at every stop', () => {
           expect((await look(page, index)).on, 'opened on the post').toBe(
             index,
           );
-          // Down through it to the next post.
-          for (let k = 0; k < 10; k++) {
-            if ((await stop('PageDown', index)) !== index) break;
-            if ((await look(page, index)).atEnd) endsSeen++;
-          }
-          expect((await look(page, index)).on, 'came to the next post').toBe(
-            index + 1,
-          );
-          // Back up to its top.
-          for (let k = 0; k < 10; k++) {
-            await stop('PageUp', index);
-            const now = await look(page, index);
-            if (now.atEnd) endsSeen++;
-            if (now.on === index && now.offPost <= 1 && !now.atEnd) break;
-          }
-          const back = await look(page, index);
-          expect(back.on, 'came back to the post').toBe(index);
-          expect(back.offPost, "at the post's top").toBeLessThanOrEqual(1);
+          endsSeen += await throughAndBack(page, index, stop);
         }
         expect(endsSeen, "stopped at a tall post's end").toBeGreaterThan(0);
       });

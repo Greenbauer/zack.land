@@ -18,11 +18,16 @@ import useHeldCard, { PostPlace } from './useHeldCard';
 import useMoreMotion from './useMoreMotion';
 import usePhoneWhole from './usePhoneWhole';
 
-// `onShown`: told when the post becomes the one in view and when it stops
+// `isFirst`: the post the page opens at (a link into the story, /#smart-bed),
+// whose pictures load at once and first. `onShown`: told when the post
+// becomes the one in view and when it stops
 // being so, with its card (the head reacts to a post that is a chapter of
-// the story: components/Home/useChapterCues.ts).
+// the story: components/Home/useChapterCues.ts). `anchor`: the name a link
+// to the post uses (/#smart-bed, the story's chapter id), as data-anchor.
 type PostProps = {
   content: Content;
+  anchor?: string;
+  isFirst?: boolean;
   onShown?: (_shown: boolean, _card: HTMLElement | null) => void;
 };
 
@@ -53,7 +58,12 @@ const CONTENT_IN =
 const CONTENT_OUT =
   'opacity-0 [transition:opacity_var(--card-leave)_linear] motion-reduce:[transition:opacity_0.4s_ease-in]';
 
-export default function Post({ content, onShown }: PostProps) {
+export default function Post({
+  content,
+  anchor,
+  isFirst = false,
+  onShown,
+}: PostProps) {
   const {
     name,
     mediaSources,
@@ -154,6 +164,7 @@ export default function Post({ content, onShown }: PostProps) {
     <div
       ref={postRef}
       data-post
+      data-anchor={anchor}
       data-laid-open={isTooShort || undefined}
       className={`relative flex min-h-[var(--post-height)] w-full shrink-0 snap-start scroll-mt-[var(--page-top)] flex-col ${
         isLaidOpen ? '' : 'h-[var(--post-height)] justify-end'
@@ -167,6 +178,7 @@ export default function Post({ content, onShown }: PostProps) {
           mediaSources={mediaSources}
           cardRef={cardRef}
           isShown={isCurrent}
+          isEager={isFirst}
           style={{ marginLeft: 'var(--head-clear, 0px)' }}
           className={`-mb-2 min-h-0 flex-1 ${isOpen || isTooShort ? 'hidden' : 'block'}`}
         />

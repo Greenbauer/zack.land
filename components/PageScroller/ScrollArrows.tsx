@@ -62,7 +62,7 @@ const OPEN_SETTLE_MS = 1200;
 const UP_TOP = `max(calc(${HEADER_END} + 0.25rem), min(calc(${HEADER_END} + ${UP_GAP}), calc(${HEAD_TOP * 100}dvh - ${HEAD_GAP} - ${ARROW_HEIGHT})))`;
 const DOWN_TOP = `min(calc(${FOOTER_TOP} - 0.25rem - ${ARROW_HEIGHT}), max(calc(${FOOTER_TOP} - ${GAP} - ${ARROW_HEIGHT}), calc(${HEAD_CHIN * 100}dvh + ${HEAD_GAP})))`;
 
-// On the portfolio's pages on a wide screen: sliding chevrons (Chevrons.tsx)
+// On a page of posts (the story) on a wide screen: sliding chevrons (Chevrons.tsx)
 // pointing up, with the word Scroll under them, just under the header and
 // centred over the 3D head, and Scroll over chevrons pointing down, just over
 // the footer and centred under it. Over the sky each is a pane of the cards'
