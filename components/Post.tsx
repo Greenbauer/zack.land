@@ -20,8 +20,9 @@ import usePhoneWhole from './usePhoneWhole';
 
 // `isFirst`: the page's first post, in view as the page opens, whose
 // pictures load first. `onShown`: told when the post becomes the one in view
-// and when it stops being so, with its card (the home page's story has the
-// head react to it: components/Home/Story.tsx).
+// and when it stops being so, with its card (the head reacts to a post that
+// is a chapter of the story, on the home page and the portfolio pages alike:
+// components/Home/useChapterCues.ts).
 type PostProps = {
   content: Content;
   isFirst?: boolean;
