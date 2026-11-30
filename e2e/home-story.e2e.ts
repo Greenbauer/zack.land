@@ -1,5 +1,7 @@
 import { expect, Page, test } from '@playwright/test';
 
+import miscellaneous from '../app/(root)/portfolio/miscellaneous/Contents';
+import webApps from '../app/(root)/portfolio/web-apps/Contents';
 import { CHAPTERS } from '../components/Home/chapters';
 
 // The home page's story (components/Home/Story.tsx): the name, then a
@@ -127,6 +129,30 @@ test.describe('on a wide screen', () => {
     expect(await there.locator('section').innerText()).toBe(card);
     expect(await there.locator('.collage-tile').count()).toBe(tiles);
   });
+
+  // Reached from the menu, a portfolio post that is also a chapter brings
+  // the head the same prop it brings in the story (useChapterCues.ts), and
+  // one that is not brings none.
+  for (const [path, names] of [
+    ['/portfolio/web-apps', webApps],
+    ['/portfolio/miscellaneous', miscellaneous],
+  ] as const)
+    test(`each post on ${path} brings its chapter's prop`, async ({ page }) => {
+      await open(page, path);
+      for (const [k, { name }] of names.entries()) {
+        if (k > 0) await turn(page);
+        const card = page.locator('[data-post]').nth(k).locator('section h2');
+        await expect(card).toBeVisible({ timeout: 20_000 });
+        await expect(card).toHaveText(name);
+        const chapter = CHAPTERS.find((c) => c.content.name === name);
+        await expect(page.locator('html')).toHaveAttribute(
+          'data-story-prop',
+          chapter?.prop ?? '',
+          { timeout: 20_000 },
+        );
+        await page.waitForTimeout(1500);
+      }
+    });
 
   test('Watch plays the story and a wheel or a key stops it', async ({
     page,

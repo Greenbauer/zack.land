@@ -3,8 +3,10 @@ import type { Point } from './headLook';
 // What the home page's story (components/Home/chapters.ts) asks of the head
 // for the chapter in view: a few beats, each from `at` seconds into the
 // chapter, each a face to make and, for a moment, where to look. The page
-// sets it on headMood.cue as the chapter arrives and clears it as it goes;
-// the head (MyHead.tsx, headFace.ts) reads it every frame.
+// (the story, or a portfolio page showing the same post: components/Home/
+// useChapterCues.ts) sets it on headMood.cue as the chapter arrives and
+// clears it as it goes; the head (MyHead.tsx, headFace.ts) reads it every
+// frame.
 
 // Where a beat has the head look: at the chapter's card, at the camera (the
 // person reading), or up, as if thinking. With none it follows the pointer

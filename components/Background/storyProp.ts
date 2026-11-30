@@ -1,7 +1,7 @@
 import type { StoryCue, StoryProp } from './storyCue';
 
 // How much of `prop` the story asks for: all of it from the moment the page
-// turns to its chapter (Story.tsx sets the cue as the turn begins), along
+// turns to its chapter (useChapterCues.ts sets the cue as the turn begins), along
 // with everything else the turn moves, and none from the moment it turns
 // away; but a wireframe stays as it is (its amount in `now`) until the head
 // has slid off for the phone.
