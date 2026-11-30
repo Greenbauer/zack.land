@@ -3,7 +3,13 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { faceTargets } from './headFace';
 import { headMood } from './headMood';
 import { idle } from './idleGreeting';
-import { cueBeat, cueFace, cueLook, StoryCue } from './storyCue';
+import {
+  cueBeat,
+  cueFace,
+  cueLook,
+  POINTER_LEADS_S,
+  StoryCue,
+} from './storyCue';
 
 const cue: StoryCue = {
   since: 10,
@@ -27,6 +33,15 @@ describe("the story's cue", () => {
     expect(cueFace(cue, 11.9)).toEqual({ smile: 0.4 });
     expect(cueFace(cue, 12)).toEqual({ gasp: 0.6 });
     expect(cueFace(cue, 99)).toEqual({ smile: 1 });
+  });
+
+  it('leaves the head to the pointer until the pointer has rested', () => {
+    expect(cueLook(cue, 10.5, 0)).toBeNull();
+    expect(cueLook(cue, 10.5, POINTER_LEADS_S - 0.1)).toBeNull();
+    expect(cueLook(cue, 10.5, POINTER_LEADS_S)).toEqual({ x: 200, y: 150 });
+    // A chapter's later beats wait the same way.
+    expect(cueLook(cue, 12.5, 1)).toBeNull();
+    expect(cueLook(cue, 12.5, 5)).toEqual({ x: 0, y: 0 });
   });
 
   it('looks at the card, the camera, or leaves the look alone', () => {

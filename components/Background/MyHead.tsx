@@ -115,6 +115,9 @@ export default function MyHead({ lookPositionStart, pointer }: MyHeadProps) {
   // The blinks' clock (blink.ts), and where the head looked last frame.
   const blink = useRef(startBlink(0));
   const lastLook = useRef({ x: 0, y: 0 });
+  // When the pointer last moved (or the page was scrolled or a key pressed),
+  // in seconds: the story's looks wait while it leads (storyCue.ts).
+  const pointerAt = useRef(-Infinity);
   // The passing look laid over the face (ambient.ts), not eased: it has its
   // own quick onset and offset. When the greeting or a tap takes the face, it
   // eases out.
@@ -223,6 +226,7 @@ export default function MyHead({ lookPositionStart, pointer }: MyHeadProps) {
       lookPosition = { x: 0, y: 0 };
       rotationSpeed = TAP_TURN_SPEED;
     } else {
+      if (pointer.moved) pointerAt.current = performance.now() / 1000;
       const step = stepPage(
         alone.current,
         pointer,
@@ -233,10 +237,12 @@ export default function MyHead({ lookPositionStart, pointer }: MyHeadProps) {
       if (step.own)
         ({ lookPosition, rotationSpeed, skySpeed } = ownHeading(step.own));
       // The home page's story can have it look at the chapter's card, the
-      // camera or up for a moment (storyCue.ts), unless it is greeting.
+      // camera or up for a moment (storyCue.ts), unless it is greeting or
+      // the pointer is leading it.
+      const now = performance.now() / 1000;
       const cued =
         headMood.cue && step.own?.kind !== 'greeting'
-          ? cueLook(headMood.cue, performance.now() / 1000)
+          ? cueLook(headMood.cue, now, now - pointerAt.current)
           : null;
       if (cued) lookPosition = cued;
     }

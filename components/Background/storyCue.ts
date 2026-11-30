@@ -55,9 +55,21 @@ export function cueBeat(cue: StoryCue, now: number): Beat | null {
 export const cueFace = (cue: StoryCue, now: number): Record<string, number> =>
   cueBeat(cue, now)?.face ?? {};
 
+// How long the pointer has to rest before the story's looks take the head
+// from it: while someone moves the mouse (or scrolls, or presses a key), the
+// head follows the pointer, as everywhere else, and the chapter's look at its
+// card waited on it no more.
+export const POINTER_LEADS_S = 2;
+
 // Where the story has the head look at `now`, as a look target, or null to
-// leave the head to the pointer and its own looking around.
-export function cueLook(cue: StoryCue, now: number): Point | null {
+// leave the head to the pointer and its own looking around: null too while
+// the pointer has rested less than POINTER_LEADS_S (`rested`, seconds).
+export function cueLook(
+  cue: StoryCue,
+  now: number,
+  rested = Infinity,
+): Point | null {
+  if (rested < POINTER_LEADS_S) return null;
   const look = cueBeat(cue, now)?.look;
   if (look === 'card') return cue.card;
   if (look === 'camera') return CAMERA;
