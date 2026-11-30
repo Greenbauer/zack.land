@@ -135,9 +135,14 @@ test('the header links to the page, which shows the offer and its price', async 
   await expect(email).not.toBeInViewport();
   await page.getByRole('link', { name: 'Get a free draft' }).click();
   await expect(email).toBeInViewport();
+});
 
-  // See my work opens the portfolio: the home page's story, at its first
-  // portfolio post.
+// A test of its own: the trip to the story is a page leave and the scene's
+// arrival, which ran the one above past its 90 seconds on a slow runner.
+test('See my work opens the portfolio: the story, at its first portfolio post', async ({
+  page,
+}) => {
+  await opened(page, '/work-with-me');
   await page.getByRole('link', { name: 'See my work' }).click();
   await page.waitForURL('**/#banner-eyewear');
   await expect(
