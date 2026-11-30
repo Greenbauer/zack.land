@@ -63,10 +63,12 @@ describe("the head's expressions", () => {
       work();
       return performance.now() - start;
     };
-    const quick = Math.min(
-      ...[0, 1].map(() => time(() => morphGeometry(skin))),
-    );
-    const long = time(() => {
+    // Each the fastest of three: a shared runner's one slow pass, on either
+    // side, made a single timing of the long way fail the test by chance.
+    const fastest = (work: () => void) =>
+      Math.min(...[0, 1, 2].map(() => time(work)));
+    const quick = fastest(() => morphGeometry(skin));
+    const long = fastest(() => {
       for (const { indices, moves } of skin.morphs) {
         const posed = skin.positions.slice();
         indices.forEach((v, k) => {
@@ -77,5 +79,6 @@ describe("the head's expressions", () => {
       }
     });
     expect(quick).toBeLessThan(long / 2);
-  });
+    // Three passes each way, the long one about a second on a slow machine.
+  }, 20_000);
 });
