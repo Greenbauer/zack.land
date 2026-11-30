@@ -200,6 +200,9 @@ test.describe('on a wide screen', () => {
         items.map((item) => item.label),
       );
     }
+    // A rule between the two sections, not before the first.
+    await expect(pane.locator('[data-section-rule]')).toHaveCount(1);
+    await expect(pane.locator('[data-section-rule]')).toBeVisible();
     await pane.getByRole('link', { name: 'Smart Bed', exact: true }).click();
     await page.waitForURL('/#smart-bed');
     const bed = chapterOf('smart-bed');

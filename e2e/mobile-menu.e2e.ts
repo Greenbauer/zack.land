@@ -341,6 +341,13 @@ test.describe('at a desktop size', () => {
     // height, so the page's scroll falls as the page moves down.
     await page.goto('/#banner-eyewear');
     await sceneUp(page);
+    // The page in and the post's card shown: a key pressed while the page
+    // still arrived was let go (turnGate), and the sky moved for the arrival
+    // instead.
+    await page.locator('html[data-page-in]').waitFor({ state: 'attached' });
+    await expect(
+      page.locator('[data-post]').nth(3).locator('section h2'),
+    ).toBeVisible({ timeout: 30_000 });
     // The first card is still arriving for a moment (turnGate).
     await page.waitForTimeout(1600);
     const from = await page.evaluate(() => {

@@ -19,13 +19,22 @@ export default function NavSections({
   isSub,
   onPick,
 }: NavSectionsProps) {
-  return sections.map(({ label, items }) => (
+  return sections.map(({ label, items }, k) => (
     <div
       key={label}
       role="group"
       aria-label={label}
       className="w-full md:[&_a]:text-left"
     >
+      {/* In the dropdown, a rule between sections: the titles' grey alone
+          did not set them apart. (The phone menu lines every link.) */}
+      {k > 0 && (
+        <div
+          aria-hidden
+          data-section-rule
+          className="mx-6 mb-2 mt-4 hidden h-0.5 rounded-full bg-[color:var(--sky-text)] opacity-50 md:block"
+        />
+      )}
       <p
         aria-hidden
         className="px-6 pb-1 pt-3 text-center text-sm uppercase tracking-widest text-[color:var(--sky-text)] opacity-70 md:text-left"
