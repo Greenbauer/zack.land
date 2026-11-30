@@ -336,8 +336,10 @@ test.describe('at a desktop size', () => {
   test('the sky sets off with a post turn’s scroll, not its key', async ({
     page,
   }) => {
-    // Opened at a portfolio post by its link.
-    await page.goto('/#this-website');
+    // Opened at a portfolio post by its link, well before the story's last
+    // post: turning to that one changes the footer and with it every post's
+    // height, so the page's scroll falls as the page moves down.
+    await page.goto('/#banner-eyewear');
     await sceneUp(page);
     // The first card is still arriving for a moment (turnGate).
     await page.waitForTimeout(1600);
