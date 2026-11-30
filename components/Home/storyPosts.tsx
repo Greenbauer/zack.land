@@ -169,7 +169,7 @@ export const WHATS_NEXT: Content = {
     <p>
       What&rsquo;s next? I build AI tools that handle the repetitive work for
       small teams, and I help software teams get real work out of AI coding
-      agents. Let&rsquo;s talk. I&rsquo;ll bring the head.
+      agents. Let&rsquo;s talk.
     </p>
   ),
   action: { href: '/work-with-me', label: 'Work with me' },
