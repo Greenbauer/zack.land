@@ -32,3 +32,10 @@ export const announceTurn = (turn: Turn) =>
 export const GLIDE_EVENT = 'page-glide';
 export const requestGlide = (direction: 1 | -1) =>
   dispatchEvent(new CustomEvent(GLIDE_EVENT, { detail: direction }));
+
+// Asks the pager to go straight to post `to`, as a page opening there would,
+// with no post between shown on the way: a link into the story (the
+// header's Portfolio menu, Story.tsx).
+export const GOTO_EVENT = 'page-goto';
+export const requestPost = (to: number) =>
+  dispatchEvent(new CustomEvent(GOTO_EVENT, { detail: to }));

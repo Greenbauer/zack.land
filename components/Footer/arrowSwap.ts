@@ -6,7 +6,7 @@ import { isWide } from '@/components/viewport';
 // fade in after them, in milliseconds.
 export const SWAP_MS = 400;
 
-// The footer's two looks on the portfolio's pages: its text and links, or,
+// The footer's two looks on a page of posts (the story): its text and links, or,
 // where the head can't fit, only the scroll arrow (Footer/index.tsx).
 // `leaving`: the text fading out, the arrow not yet in; `returning`: the
 // text back in the layout, unseen, about to fade in.

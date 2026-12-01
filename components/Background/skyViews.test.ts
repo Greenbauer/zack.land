@@ -94,6 +94,16 @@ describe('the sky for each view of the site', () => {
     }
   });
 
+  it('keeps the sky a link into the story set off with as its post comes up', () => {
+    for (let seed = 1; seed < 20; seed++) {
+      const stationFor = planSkies(seeded(seed));
+      stationFor('/contact');
+      const bound = stationFor('/');
+      expect(stationFor('/#6')).toBe(bound);
+      expect(stationFor('/#7')).not.toBe(bound);
+    }
+  });
+
   it('chooses afresh on each load', () => {
     const views = ['/', '/contact', '/portfolio/web-apps#0'];
     const loads = Array.from({ length: 12 }, (_, seed) => {

@@ -3,6 +3,10 @@
 import { usePathname } from 'next/navigation';
 import { useRef } from 'react';
 
+import {
+  PORTFOLIO_SECTIONS,
+  type Section,
+} from '@/components/Home/portfolioSections';
 import useSkyColours from '@/components/SkyText/useSkyColours';
 
 import DesktopNav from './DesktopNav';
@@ -12,8 +16,9 @@ import MobileNav from './MobileNav';
 export type Route = {
   label: string;
   path: string;
-  // Pages under it, offered in a dropdown (Portfolio's two).
-  children?: { label: string; path: string }[];
+  // Offered in a dropdown instead of a page of its own: Portfolio's kinds of
+  // work, each with its posts, links into the home page's story.
+  sections?: Section[];
 };
 
 const routes: Route[] = [
@@ -21,10 +26,7 @@ const routes: Route[] = [
   {
     label: 'Portfolio',
     path: '/portfolio',
-    children: [
-      { label: 'Web Apps', path: '/portfolio/web-apps' },
-      { label: 'Miscellaneous', path: '/portfolio/miscellaneous' },
-    ],
+    sections: PORTFOLIO_SECTIONS,
   },
   { label: 'Work with me', path: '/work-with-me' },
   { label: 'Contact', path: '/contact' },
@@ -34,8 +36,6 @@ const routes: Route[] = [
 const TITLES: Record<string, string> = {
   '/work-with-me': 'Work With Me',
   '/contact': 'Contact Me',
-  '/portfolio/web-apps': 'Web Apps',
-  '/portfolio/miscellaneous': 'Miscellaneous',
 };
 
 export default function Header() {

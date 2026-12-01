@@ -27,11 +27,9 @@ describe('the structured data', () => {
 describe('the sitemap', () => {
   const entries = sitemap();
 
-  it('lists the five pages and nothing Google ignores', () => {
+  it('lists the three pages and nothing Google ignores', () => {
     expect(entries.map(({ url }) => url)).toEqual([
       SITE_URL,
-      `${SITE_URL}/portfolio/web-apps`,
-      `${SITE_URL}/portfolio/miscellaneous`,
       `${SITE_URL}/work-with-me`,
       `${SITE_URL}/contact`,
     ]);
@@ -41,20 +39,14 @@ describe('the sitemap', () => {
     }
   });
 
-  it("lists each portfolio page's photos, and no video", () => {
-    const webApps = entries[1]!;
-    const miscellaneous = entries[2]!;
-    // Web Apps has four photos (its videos left out), Miscellaneous eleven.
-    expect(webApps.images).toHaveLength(4);
-    for (const image of webApps.images!)
-      expect(image).toMatch(new RegExp(`^${SITE_URL}/web-apps/[\\w-]+\\.jpg$`));
-    expect(webApps.images).toContain(
-      `${SITE_URL}/web-apps/glasses-computer.jpg`,
-    );
-    expect(miscellaneous.images).toHaveLength(11);
-    expect(miscellaneous.images).toContain(
-      `${SITE_URL}/miscellaneous/shofarD.jpg`,
-    );
+  it("lists the story's photos on the home page, the portfolio's too, and no video", () => {
+    const images = entries[0]!.images!;
+    expect(images).toContain(`${SITE_URL}/web-apps/glasses-computer.jpg`);
+    expect(images).toContain(`${SITE_URL}/web-apps/balls-in-fluid.jpg`);
+    expect(images).toContain(`${SITE_URL}/miscellaneous/shofarD.jpg`);
+    // Web Apps' four photos and Miscellaneous' eleven, and the story's own.
+    expect(images.length).toBeGreaterThanOrEqual(15);
+    expect(new Set(images).size).toBe(images.length);
     expect(entries.flatMap(({ images = [] }) => images).join(' ')).not.toMatch(
       /\.(mp4|mov)\b|CnYKbnzrn4k/,
     );

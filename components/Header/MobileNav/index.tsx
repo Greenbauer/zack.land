@@ -6,6 +6,7 @@ import { isStill } from '@/components/viewport';
 
 import { Route } from '..';
 import NavLink, { isRouteActive, linkStyle, ON_GLASS } from '../NavLink';
+import NavSections from '../NavSections';
 import MobileNavButton from './MobileNavButton';
 
 // The open menu is a pane of the cards' frosted glass (data-glass, drawn in
@@ -150,25 +151,15 @@ function MenuViews({
             {opened.label}
           </span>
         </button>
-        {opened.children!.map(({ label, path }) => (
-          <div key={path} className="flex flex-nowrap">
-            <NavLink
-              isSub
-              path={path}
-              isActive={pathname === path}
-              label={label}
-              onClick={close}
-            />
-          </div>
-        ))}
+        <NavSections isSub sections={opened.sections!} onPick={close} />
       </>
     );
   }
 
   return routes.map((route, index) => {
-    const { label, path, children = [] } = route;
+    const { label, path, sections = [] } = route;
     const isFirst = index === 0;
-    if (children.length)
+    if (sections.length)
       return (
         <button
           key={path}

@@ -37,7 +37,8 @@ export default function PostCollage({
   // The post's card, faded away while a video plays.
   cardRef: RefObject<HTMLElement | null>;
   isShown: boolean;
-  // Its pictures load at once and first: the page's first post. Every other
+  // Its pictures load at once and first: the post the page opens at (a
+  // link into the story). Every other
   // post draws its pictures only once the page is in (data-page-in), so
   // they don't download under the dark screen alongside the scene's files.
   isEager?: boolean;

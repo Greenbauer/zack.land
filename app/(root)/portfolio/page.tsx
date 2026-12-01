@@ -1,8 +1,8 @@
 import { permanentRedirect } from 'next/navigation';
 
-// The portfolio's pages are offered in the header's Portfolio dropdown, so
-// /portfolio itself has nothing of its own: it goes to the first of them, for
-// good (308), so search engines index that page instead.
+// The portfolio is offered in the header's Portfolio menu as links into the
+// home page's story (components/Home/portfolioSections.ts), so /portfolio
+// itself goes to the story's first portfolio post, for good (308).
 export default function Portfolio() {
-  permanentRedirect('/portfolio/web-apps');
+  permanentRedirect('/#banner-eyewear');
 }
