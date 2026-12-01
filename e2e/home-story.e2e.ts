@@ -411,7 +411,9 @@ test.describe('with reduced motion', () => {
       page.getByRole('button', { name: 'Watch my story' }),
     ).toHaveCount(0);
     await turn(page);
-    await expect(title(page, 0)).toBeVisible();
+    // A big window drawn in software (CI's WebKit) is slow to bring the card
+    // in, as in openAt.
+    await expect(title(page, 0)).toBeVisible({ timeout: 30_000 });
     await page.waitForTimeout(15_000);
     await expect(title(page, 0)).toBeVisible();
     // Nor does the scene bring the chapter's prop (Texas Tech's cap and
