@@ -39,6 +39,7 @@ jobs:
       count: ${{ steps.criteria.outputs.count }}
       ticket: ${{ steps.criteria.outputs.ticket }}
       shards: ${{ steps.criteria.outputs.shards }}
+      turns-per-walk: ${{ steps.criteria.outputs.turns-per-walk }}
       carry: ${{ steps.criteria.outputs.carry }}
     steps:
       - name: Write the criteria inputs
@@ -95,7 +96,7 @@ jobs:
         # Its `shards` output is the explore job's matrix: one explorer, unless max-shards allows more
         # and the criteria are more walks than one is sized for (harnesses/qae/README.md).
         id: criteria
-        uses: Greenbauer/vibe-verifier/actions/criteria@bb51d1a242c80a59c821d80888500c7a3b230d1f # main 2026-11-10
+        uses: Greenbauer/vibe-verifier/actions/criteria@990e286c28469ed91905ef85e819eb151245fb34 # main 2026-12-01: turns-per-walk (the other actions stay at 2026-11-10 until the next pin bump)
         with:
           path: qae-inputs/pr-body.md
           changed-files: qae-inputs/changed-files
@@ -108,6 +109,12 @@ jobs:
           # (92d6659), so PR 113's 38 get twelve, about three each. GitHub-hosted runners run them at
           # once.
           max-shards: 12   # CONSUMER: the most explorers one pull request's criteria are split across
+          # 50, not the catalog's 30: a walk here took up to 38 turns. PR 198's five-walk explorers
+          # took 121 to 188 turns, and four of fourteen stopped at the 190 that 30 a walk gave them,
+          # with no verdict. At 50 an explorer is sized for four walks and gets 40 plus 50 a walk, so
+          # PR 198's ten criteria go to three explorers (four, three and three walks; caps 240, 190
+          # and 190) instead of two at 190 (harnesses/qae/README.md, "The turn cap").
+          turns-per-walk: 50   # CONSUMER: the turns a walk is given; a site slow to walk raises it, for fewer walks an explorer
           token: ${{ secrets.GITHUB_TOKEN }}   # carries a passing walk's verdict across an update no browser can see
 
   explore:
@@ -348,10 +355,11 @@ jobs:
         # explorer's load starts at the feature re-walk's walks, so it takes fewer criteria and reaches
         # the re-walk in its time: a selected feature with no walked step fails the gate.
         id: references
-        uses: Greenbauer/vibe-verifier/actions/qae-inputs@bb51d1a242c80a59c821d80888500c7a3b230d1f # main 2026-11-10
+        uses: Greenbauer/vibe-verifier/actions/qae-inputs@990e286c28469ed91905ef85e819eb151245fb34 # main 2026-12-01: turns-per-walk (the other actions stay at 2026-11-10 until the next pin bump)
         with:
           shard: ${{ matrix.shard || 1 }}
           shards: ${{ strategy.job-total }}
+          turns-per-walk: ${{ needs.criteria.outputs.turns-per-walk }}
       - name: Install the browser toolchain from the catalog's lockfile
         # playwright-mcp, the Playwright build it pins and that build's chromium, every tarball's
         # integrity fixed by tools/qae-browser/package-lock.json in the catalog. Nothing here is
@@ -667,7 +675,7 @@ jobs:
           printf '%s' "$CARRY" > qae-inputs/carry.json
       - name: Read the criteria
         id: criteria
-        uses: Greenbauer/vibe-verifier/actions/criteria@bb51d1a242c80a59c821d80888500c7a3b230d1f # main 2026-11-10
+        uses: Greenbauer/vibe-verifier/actions/criteria@990e286c28469ed91905ef85e819eb151245fb34 # main 2026-12-01: turns-per-walk (the other actions stay at 2026-11-10 until the next pin bump)
         with:
           path: qae-inputs/pr-body.md
           changed-files: qae-inputs/changed-files
