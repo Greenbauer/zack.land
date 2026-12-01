@@ -138,6 +138,13 @@ jobs:
     # a page from navigation (d82820d), both now in the site notes. Walks at 84fed81 took 11 to
     # 24 minutes, apart from those two.
     timeout-minutes: 30
+    # Claude Code ends any one browser call after two minutes and hands the explorer an error, which
+    # it walks on from or FAILs the criterion on. Unset, a call waits with no limit: PR 198's explorer 2
+    # (run 46567892100) made 43 calls in 7 minutes, then waited 42 on one until the job's time limit
+    # cancelled it with no verdict for AC2, AC5 and AC8. claude-code-action reads it from the job's env
+    # (the catalog's harnesses/qae/README.md, "A browser call that never returns").
+    env:
+      MCP_TOOL_TIMEOUT: "120000"
     permissions:
       contents: read
       pull-requests: read   # reads the body and changed files; the verify job posts the one comment
