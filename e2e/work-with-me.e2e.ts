@@ -278,17 +278,38 @@ test('the video melts in as the page opens, then plays once, muted, and its butt
     page.getByRole('button', { name: 'Play the video' }),
   ).toBeVisible();
 
-  // At the end it stops, and its button plays it again from the start.
-  await video.evaluate((v: HTMLVideoElement) => {
+  // At the end it stops, and its button plays it again from the start. It
+  // skips to just before the end and plays on only once it is there: asked
+  // both at once, WebKit starts playing before it seeks, and on a slow
+  // runner it lost the seek and played on from where it had paused, so the
+  // end never came.
+  const leftToPlay = await video.evaluate(async (v: HTMLVideoElement) => {
     v.currentTime = v.duration - 0.2;
-    return v.play();
+    await new Promise((seeked) =>
+      v.addEventListener('seeked', seeked, { once: true }),
+    );
+    return v.duration - v.currentTime;
   });
+  expect(leftToPlay).toBeLessThan(0.5);
+  await video.evaluate((v: HTMLVideoElement) => v.play());
   const again = page.getByRole('button', { name: 'Play the video again' });
   await expect(again).toBeVisible();
+  // It plays again from the start: it is playing, no further in than the
+  // time since the press. (A fixed bound fails on a slow runner, where the
+  // click alone took 8 seconds and the first look found it 5 seconds in.)
+  await video.evaluate(
+    (v: HTMLVideoElement) => (v.dataset.pressedAt = String(performance.now())),
+  );
   await again.click();
   await expect
     .poll(() =>
-      video.evaluate((v: HTMLVideoElement) => !v.paused && v.currentTime < 5),
+      video.evaluate(
+        (v: HTMLVideoElement) =>
+          !v.paused &&
+          v.currentTime > 0 &&
+          v.currentTime <=
+            (performance.now() - Number(v.dataset.pressedAt)) / 1000 + 1,
+      ),
     )
     .toBe(true);
 });
