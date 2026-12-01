@@ -21,10 +21,16 @@ export const linkStyle = cva(
       isFirst: {
         true: 'border-t',
       },
+      // In a section's panel (NavSections.tsx), no line under the row: the
+      // panel groups its links.
+      isPlain: {
+        true: '!border-none max-md:py-2',
+      },
     },
     defaultVariants: {
       isActive: false,
       isFirst: false,
+      isPlain: false,
     },
   },
 );
@@ -49,11 +55,12 @@ type NavLinkProps = {
   label: string;
   // A page under another in the phone menu: set smaller.
   isSub?: boolean;
+  isPlain?: boolean;
   onClick?: () => void;
 };
 
 function NavLink(
-  { path, isActive, isFirst, label, isSub, onClick }: NavLinkProps,
+  { path, isActive, isFirst, label, isSub, isPlain, onClick }: NavLinkProps,
   ref: ForwardedRef<HTMLDivElement>,
 ) {
   return (
@@ -64,10 +71,19 @@ function NavLink(
       <Link
         href={path}
         className="group flex w-full text-center outline-none"
-        onClick={onClick}
+        onClick={(event) => {
+          // A link into the story while it is open goes there in place
+          // (Story.tsx listens for the change); the page is already here.
+          if (path.startsWith('/#') && location.pathname === '/') {
+            event.preventDefault();
+            history.pushState(null, '', path);
+            dispatchEvent(new HashChangeEvent('hashchange'));
+          }
+          onClick?.();
+        }}
         aria-current={isActive ? 'page' : undefined}
       >
-        <div className={linkStyle({ isActive, isFirst })}>{label}</div>
+        <div className={linkStyle({ isActive, isFirst, isPlain })}>{label}</div>
       </Link>
     </div>
   );

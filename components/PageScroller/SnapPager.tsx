@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 import { isStill } from '../viewport';
 import { ARRIVAL_REGION_ID, arrive, POST_TITLE } from './arrival';
 import { PAGE_SCROLLER_ID } from './edgeFade';
-import { announceTurn, GLIDE_EVENT, postSpans } from './pageGlide';
+import { announceTurn, GLIDE_EVENT, GOTO_EVENT, postSpans } from './pageGlide';
 import {
   easeOutCubic,
   GLIDE_MS,
@@ -27,6 +27,10 @@ const SWIPE_PX = 40;
 // turn the page, in milliseconds, so a trackpad's coast reaching the post's
 // end doesn't turn it too.
 const THROUGH_REST_MS = 180;
+// How long a link into the page's posts keeps trying to focus its post's
+// title, in milliseconds: opening the site there, the card arrives only once
+// the scene is in, some 5 to 7 seconds on.
+const LINKED_FOCUS_MS = 15000;
 // How much of the window a key or a scroll arrow scrolls through a post.
 const THROUGH_STEP = 0.8;
 
@@ -275,7 +279,10 @@ export default function SnapPager() {
     };
 
     const onKey = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement;
+      // A key sent to the window or the document by a script has no
+      // element: it counts as the page.
+      const target =
+        event.target instanceof Element ? event.target : document.body;
       if (target.closest('input, textarea, select, [contenteditable]')) return;
       // A post's title, focused by a turn (arrival.ts), counts as the page.
       const onPage =
@@ -291,6 +298,23 @@ export default function SnapPager() {
 
     const onRequest = (event: Event) =>
       step((event as CustomEvent<1 | -1>).detail, true);
+    // A link into the page's posts (requestPost) lands on its post at once,
+    // its card arriving as a turn's does, and focus on its title.
+    const onGoTo = (event: Event) => {
+      const to = (event as CustomEvent<number>).detail;
+      const span = spans()[to];
+      if (!span) return;
+      cancelAnimationFrame(frame);
+      isGliding = false;
+      announceTurn({ to });
+      scroller.style.scrollSnapType = 'none';
+      scroller.scrollTop = span[0];
+      // Followed: the sky's view is the post now (skyViews.ts).
+      scroller.setAttribute('data-linked', '');
+      take();
+      fitSnap();
+      arrive(scroller, to, LINKED_FOCUS_MS);
+    };
 
     scroller.addEventListener('scroll', remember, { passive: true });
     scroller.addEventListener('wheel', onWheel, { passive: false });
@@ -299,18 +323,21 @@ export default function SnapPager() {
     scroller.addEventListener('touchend', onTouchEnd);
     window.addEventListener('keydown', onKey);
     window.addEventListener(GLIDE_EVENT, onRequest);
+    window.addEventListener(GOTO_EVENT, onGoTo);
     return () => {
       cancelAnimationFrame(frame);
       resize.disconnect();
       scroller.removeEventListener('scroll', remember);
       scroller.style.scrollSnapType = '';
       scroller.style.removeProperty('--turn-delay');
+      scroller.removeAttribute('data-linked');
       scroller.removeEventListener('wheel', onWheel);
       scroller.removeEventListener('touchstart', onTouchStart);
       scroller.removeEventListener('touchmove', onTouchMove);
       scroller.removeEventListener('touchend', onTouchEnd);
       window.removeEventListener('keydown', onKey);
       window.removeEventListener(GLIDE_EVENT, onRequest);
+      window.removeEventListener(GOTO_EVENT, onGoTo);
     };
   }, []);
 

@@ -1,95 +1,22 @@
-import { expect as expectNow, Page, test } from '@playwright/test';
+import { Page, test } from '@playwright/test';
+
+import { CHAPTERS } from '../components/Home/chapters';
+import {
+  atRest,
+  BED,
+  collage,
+  expect,
+  RADIUS,
+  SIZES,
+  tilesOf,
+  turnTo,
+} from './mediaGrid';
 
 // A post's images as the page shows them: one still block, rounded only at
 // its outer corners, that no hover resizes, and that still comes in tile by
 // tile, melting or, with no GPU, sliding. (Where the tiles go is
 // collageLayout.test.ts; this is what the styles do with it.) Against a built
 // site: `npx playwright test`.
-
-// A software-drawn runner can take many seconds over a frame.
-const expect = expectNow.configure({ timeout: 30_000 });
-
-const SIZES = [
-  { name: 'desktop', width: 1440, height: 900 },
-  { name: 'phone', width: 390, height: 844 },
-];
-const RADIUS = '16px';
-
-// The first post's tiles once they have come in and the page has settled
-// (opening Miscellaneous first, unless `opens` is false).
-async function atRest(page: Page, opens = true) {
-  if (opens) await page.goto('/portfolio/miscellaneous');
-  await page.waitForFunction(() => {
-    const tiles = [...document.querySelectorAll('.collage-tile')].slice(0, 4);
-    return (
-      tiles.length === 4 &&
-      tiles.every(
-        (tile) =>
-          tile.closest('[data-shown]') &&
-          tile.getAnimations().length === 0 &&
-          getComputedStyle(tile).visibility === 'visible' &&
-          getComputedStyle(tile).opacity === '1' &&
-          getComputedStyle(tile).transform === 'none',
-      )
-    );
-  });
-}
-
-// Turns the page one post down, to post `k`, and waits until it is there:
-// its images have come in, and the pager takes another push the same way
-// (HOLD_MS, components/PageScroller/paging.ts). A fixed wait let a slow
-// browser's second push go while the first turn was still arriving, and the
-// page stopped a post short.
-async function turnTo(page: Page, k: number) {
-  await page.evaluate(() =>
-    dispatchEvent(new CustomEvent('page-glide', { detail: 1 })),
-  );
-  const post = page.locator('.collage').nth(k);
-  await Promise.all([
-    (async () => {
-      await expect(post).toHaveAttribute('data-shown', '');
-      await expect(post.locator('.collage-tile').first()).toHaveCSS(
-        'opacity',
-        '1',
-      );
-    })(),
-    page.waitForTimeout(1500),
-  ]);
-}
-
-// Each of the first post's tiles: where it is on the page, and each corner's
-// radius and whether that corner is on the block's outline.
-const tilesOf = (page: Page) =>
-  page.evaluate(() => {
-    const tiles = [
-      ...document.querySelector('.collage')!.querySelectorAll('.collage-tile'),
-    ];
-    const boxes = tiles.map((tile) => tile.getBoundingClientRect());
-    const left = Math.min(...boxes.map((box) => box.left));
-    const right = Math.max(...boxes.map((box) => box.right));
-    const top = Math.min(...boxes.map((box) => box.top));
-    const bottom = Math.max(...boxes.map((box) => box.bottom));
-    return tiles.map((tile, k) => {
-      const box = boxes[k]!;
-      const style = getComputedStyle(tile);
-      return {
-        box: [box.left, box.top, box.width, box.height],
-        scale: style.scale,
-        corners: [
-          [style.borderTopLeftRadius, box.top === top && box.left === left],
-          [style.borderTopRightRadius, box.top === top && box.right === right],
-          [
-            style.borderBottomRightRadius,
-            box.bottom === bottom && box.right === right,
-          ],
-          [
-            style.borderBottomLeftRadius,
-            box.bottom === bottom && box.left === left,
-          ],
-        ] as [string, boolean][],
-      };
-    });
-  });
 
 for (const { name, width, height } of SIZES)
   test.describe(name, () => {
@@ -130,14 +57,16 @@ test.describe('a phone loading slowly', () => {
   });
 
   test('its images hold still once at rest', async ({ page }) => {
-    await page.addInitScript(() => {
-      // The first post's first four tiles' boxes, each frame they are at
-      // rest (as atRest has it).
+    await page.addInitScript((k) => {
+      // Smart Bed's first four tiles' boxes, each frame they are at rest (as
+      // atRest has it).
       const seen: string[] = [];
       Object.assign(window, { seen });
       const step = () => {
         const tiles = [
-          ...document.querySelectorAll<HTMLElement>('.collage-tile'),
+          ...(document
+            .querySelectorAll('[data-post]')
+            [k]?.querySelectorAll<HTMLElement>('.collage-tile') ?? []),
         ].slice(0, 4);
         if (
           tiles.length === 4 &&
@@ -162,7 +91,7 @@ test.describe('a phone loading slowly', () => {
         requestAnimationFrame(step);
       };
       requestAnimationFrame(step);
-    });
+    }, BED);
     await page.route('**/_next/static/chunks/**', async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 1500));
       await route.continue();
@@ -177,8 +106,9 @@ test.describe('a phone loading slowly', () => {
   });
 });
 
-// Coming back to a page, the footer's arrow fading in put off its shrinking
-// until the images had come to rest (as on a slow load, above).
+// Coming back to the story at a post from the menu, the footer's arrow fading
+// in put off its shrinking until the images had come to rest (as on a slow
+// load, above).
 test.describe('a phone coming back to a page', () => {
   test.use({
     viewport: { width: 390, height: 844 },
@@ -193,7 +123,8 @@ test.describe('a phone coming back to a page', () => {
     await expect(page).toHaveURL(/contact/);
     await menu.click();
     await page.locator('.mobile-menu button', { hasText: 'Portfolio' }).click();
-    await page.locator('.mobile-menu a', { hasText: 'Miscellaneous' }).click();
+    await page.locator('.mobile-menu a', { hasText: 'Smart Bed' }).click();
+    await page.waitForURL('**/#smart-bed');
     await atRest(page, false);
     const first = (await tilesOf(page)).map((tile) => tile.box);
     for (let k = 0; k < 10; k++) {
@@ -248,8 +179,9 @@ test.describe('every kind of media', () => {
   KINDS.forEach(([kind, element], k) =>
     test(`a ${kind} bends`, async ({ page }) => {
       await atRest(page);
-      for (const post of [1, 2]) await turnTo(page, post);
-      const tiles = page.locator('.collage').nth(2).locator('.collage-tile');
+      // Two posts on, to Buoyancy Sorting Robot's.
+      for (const post of [1, 2]) await turnTo(page, BED + post);
+      const tiles = collage(page, BED + 2).locator('.collage-tile');
       await expect(tiles).toHaveCount(3);
       const tile = tiles.nth(k);
       await expect(tile.locator(element).first()).toBeVisible();
@@ -267,8 +199,10 @@ test.describe('every kind of media', () => {
   // silent loop always plays, in its tile: nothing behind it blurs.
   test('a silent loop playing blurs nothing behind it', async ({ page }) => {
     await atRest(page);
-    for (const post of [1, 2]) await turnTo(page, post);
-    const loop = page.locator('.collage').nth(2).locator('video').first();
+    for (const post of [1, 2]) await turnTo(page, BED + post);
+    const loop = collage(page, BED + 2)
+      .locator('video')
+      .first();
     await expect
       .poll(() => loop.evaluate((video: HTMLVideoElement) => !video.paused))
       .toBe(true);
@@ -301,8 +235,9 @@ test.describe('More and Less', () => {
         return uniform.call(this, at, ...values);
       };
     });
-    await page.goto('/portfolio/miscellaneous');
-    const box = page.locator('.collage').first();
+    await page.goto('/#smart-bed');
+    const post = page.locator('[data-post]').nth(BED);
+    const box = collage(page, BED);
     await expect(box.locator('.collage-tile').first()).toHaveCSS(
       'opacity',
       '1',
@@ -322,13 +257,13 @@ test.describe('More and Less', () => {
           }).observe(canvas, { attributes: true });
         }),
     );
-    await page.getByRole('button', { name: 'More' }).first().click();
+    await post.getByRole('button', { name: 'More' }).click();
     expect(await melted).toBe(true);
-    await expect(page.getByRole('button', { name: 'Less' })).toBeVisible();
+    await expect(post.getByRole('button', { name: 'Less' })).toBeVisible();
     await expect(box.locator('.collage-tile')).toHaveCount(0);
     await expect(page.locator('canvas.fixed')).toBeHidden();
     expect(await page.evaluate('badCrops')).toBe(0);
-    await page.getByRole('button', { name: 'Less' }).click();
+    await post.getByRole('button', { name: 'Less' }).click();
     await expect(box).toHaveAttribute('data-whole', '');
     await expect(box.locator('.collage-tile').first()).toHaveCSS(
       'opacity',
@@ -341,8 +276,11 @@ test.describe('More and Less', () => {
 test.describe('a turn taken straight back', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  // Two pushes in the same moment: the first sets the tiles off, and the
-  // second goes nowhere, so nothing else would bring them back.
+  // Two pushes in the same moment, at an end of the story: the first sets
+  // the post's card off (and the next one's toward the page), and the second
+  // goes nowhere, so nothing else would bring them back (SnapPager.tsx's
+  // turn with nowhere to go). Neither end of the story, nor the post beside
+  // it, has pictures, so the cards are what show it.
   const pushBothWays = (page: Page, first: number) =>
     page.evaluate((detail) => {
       const push = (d: number) =>
@@ -351,27 +289,37 @@ test.describe('a turn taken straight back', () => {
       push(-detail);
     }, first);
 
-  const expectWhole = async (page: Page, index: number) => {
-    const box = page.locator('.collage').nth(index);
-    await expect(box).toHaveAttribute('data-shown', '');
-    const tiles = box.locator('.collage-tile');
-    await page.waitForTimeout(2500);
-    for (const tile of await tiles.all())
-      await expect(tile).toHaveCSS('opacity', '1');
-    await expect(page.locator('canvas.fixed')).toBeHidden();
-  };
+  const card = (page: Page, k: number) =>
+    page.locator('[data-post]').nth(k).locator('section');
+  const top = (page: Page) =>
+    page.evaluate(() => document.getElementById('page')!.scrollTop);
 
-  test('leaves the first post whole', async ({ page }) => {
-    await atRest(page);
+  test('leaves the opening as it was', async ({ page }) => {
+    await page.goto('/');
+    await page
+      .locator('html[data-page-in]')
+      .waitFor({ state: 'attached', timeout: 30_000 });
+    await page.waitForTimeout(1500);
     await pushBothWays(page, 1);
-    await expectWhole(page, 0);
+    await page.waitForTimeout(2500);
+    expect(await top(page)).toBe(0);
+    await expect(page.locator('h1')).toBeInViewport();
+    await expect(card(page, 1)).toBeHidden();
+    await expect(page.locator('canvas.fixed')).toBeHidden();
   });
 
   test('leaves the last post whole', async ({ page }) => {
-    await atRest(page);
-    for (const post of [1, 2, 3]) await turnTo(page, post);
+    const last = CHAPTERS.length;
+    await page.goto(`/#${CHAPTERS.at(-1)!.id}`);
+    await expect(card(page, last)).toBeVisible();
+    await page.waitForTimeout(1500);
+    const at = await top(page);
     await pushBothWays(page, -1);
-    await expectWhole(page, 3);
+    await page.waitForTimeout(2500);
+    expect(await top(page)).toBe(at);
+    await expect(card(page, last)).toBeVisible();
+    await expect(card(page, last - 1)).toBeHidden();
+    await expect(page.locator('canvas.fixed')).toBeHidden();
   });
 });
 
@@ -380,24 +328,26 @@ test.describe('tiles made anew', () => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await atRest(page);
     await page.setViewportSize({ width: 844, height: 390 });
-    await expect(page.locator('.collage').first()).toBeHidden();
+    await expect(collage(page, BED)).toBeHidden();
     await page.setViewportSize({ width: 1280, height: 720 });
-    await expect(
-      page.locator('.collage').first().locator('.collage-tile').first(),
-    ).toHaveCSS('opacity', '1');
+    await expect(collage(page, BED).locator('.collage-tile').first()).toHaveCSS(
+      'opacity',
+      '1',
+    );
   });
 
   for (const ms of [200, 700])
     test(`come back from Less ${ms}ms after More`, async ({ page }) => {
       await page.setViewportSize({ width: 1280, height: 720 });
       await atRest(page);
-      await page.getByRole('button', { name: 'More' }).first().click();
+      const post = page.locator('[data-post]').nth(BED);
+      await post.getByRole('button', { name: 'More' }).click();
       await page.waitForTimeout(ms);
       // Pressed as it arrives, not by Playwright's click: while the opening
       // card still covers it, the click retries by scrolling it into view,
       // and the page takes that scroll as a turn to the next post.
-      await page.getByRole('button', { name: 'Less' }).dispatchEvent('click');
-      const tile = page.locator('.collage').first().locator('.collage-tile');
+      await post.getByRole('button', { name: 'Less' }).dispatchEvent('click');
+      const tile = collage(page, BED).locator('.collage-tile');
       await expect(tile).toHaveCount(4);
       for (let k = 0; k < 4; k++) {
         await expect(tile.nth(k)).toBeVisible();
@@ -415,12 +365,15 @@ test.describe('paging', () => {
     await atRest(page);
     // They wait wholly off the window's right side, so that is where they come
     // from. (Read now: a slow browser may first look once they have landed.)
-    const waiting = await page.evaluate(() =>
-      [
-        ...document
-          .querySelectorAll('.collage')[1]!
-          .querySelectorAll('.collage-tile'),
-      ].map((tile) => new DOMMatrix(getComputedStyle(tile).transform).m41),
+    const next = BED + 1;
+    const waiting = await page.evaluate(
+      (k) =>
+        [
+          ...document
+            .querySelectorAll('[data-post]')
+            [k]!.querySelectorAll('.collage-tile'),
+        ].map((tile) => new DOMMatrix(getComputedStyle(tile).transform).m41),
+      next,
     );
     const melts = await page.evaluate(() =>
       document.documentElement.hasAttribute('data-melts'),
@@ -433,36 +386,42 @@ test.describe('paging', () => {
     if (melts) {
       // Drawn on the canvas while they melt: the tiles leaving hide, and the
       // tiles arriving show once they are whole.
-      await page.waitForFunction(() => {
-        const [leaving, next] = document.querySelectorAll('.collage');
-        const tile = next!.querySelector('.collage-tile')!;
+      await page.waitForFunction((k) => {
+        const posts = document.querySelectorAll('[data-post]');
+        const leaving = posts[k - 1]!.querySelector('.collage')!;
+        const next = posts[k]!.querySelector('.collage')!;
+        const tile = next.querySelector('.collage-tile')!;
         return (
-          !leaving!.hasAttribute('data-whole') &&
-          next!.hasAttribute('data-shown') &&
-          next!.hasAttribute('data-whole') &&
+          !leaving.hasAttribute('data-whole') &&
+          next.hasAttribute('data-shown') &&
+          next.hasAttribute('data-whole') &&
           getComputedStyle(tile).opacity === '1'
         );
-      });
+      }, next);
       return;
     }
     for (const x of waiting) expect(x).toBeGreaterThan(1000);
-    const start = await page.waitForFunction(() => {
-      const next = document.querySelectorAll('.collage')[1]!;
+    const start = await page.waitForFunction((k) => {
+      const next = document
+        .querySelectorAll('[data-post]')
+        [k]!.querySelector('.collage')!;
       if (!next.hasAttribute('data-shown')) return false;
       return [...next.querySelectorAll<HTMLElement>('.collage-tile')].map(
         (tile) => getComputedStyle(tile).transitionDelay,
       );
-    });
+    }, next);
     const delays = await start.jsonValue();
     if (!delays) throw new Error('the next post never showed');
     expect(delays.length).toBeGreaterThan(1);
     expect(new Set(delays).size).toBe(delays.length);
-    await page.waitForFunction(() =>
-      [
-        ...document
-          .querySelectorAll('.collage')[1]!
-          .querySelectorAll('.collage-tile'),
-      ].every((tile) => getComputedStyle(tile).transform === 'none'),
+    await page.waitForFunction(
+      (k) =>
+        [
+          ...document
+            .querySelectorAll('[data-post]')
+            [k]!.querySelectorAll('.collage-tile'),
+        ].every((tile) => getComputedStyle(tile).transform === 'none'),
+      next,
     );
   });
 });

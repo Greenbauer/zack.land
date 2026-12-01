@@ -16,7 +16,13 @@ export const POST_TITLE = '[data-post-title]';
 // card shows at once, or 0.7 seconds later with reduced motion (Post.tsx).
 const FOCUS_WITHIN_MS = 1500;
 
-export function arrive(scroller: HTMLElement, index: number) {
+// `within`: how long to keep trying, longer for a link into the page, whose
+// card arrives only once the page is in (SnapPager's requestPost).
+export function arrive(
+  scroller: HTMLElement,
+  index: number,
+  within = FOCUS_WITHIN_MS,
+) {
   const posts = scroller.querySelectorAll('[data-post]');
   const title = posts[index]?.querySelector<HTMLElement>(POST_TITLE);
   if (!title) return;
@@ -27,7 +33,7 @@ export function arrive(scroller: HTMLElement, index: number) {
       index,
       posts.length,
     );
-  const until = performance.now() + FOCUS_WITHIN_MS;
+  const until = performance.now() + within;
   const focus = () => {
     if (getComputedStyle(title).visibility === 'visible')
       title.focus({ preventScroll: true });
