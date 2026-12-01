@@ -68,19 +68,54 @@ test('going to another page, a card’s content fades for as long as it slides',
   page,
 }) => {
   await page.goto('/contact');
-  await page.waitForTimeout(1600);
-  await page.locator('a[href="/"]').first().click({ noWaitAfter: true });
-  const { fade, card } = await page.evaluate(() => {
-    const section = document.querySelector('section')!;
+  // Once the card is in: it arrives only as the page moves in after the
+  // intro (data-page-in, styles/globals.css), later on a slow machine, and
+  // until then it is off the window and the page leaves without it.
+  await page.waitForFunction(() =>
+    document
+      .querySelector('section')
+      ?.getAnimations()
+      .some(
+        (a) =>
+          (a as CSSAnimation).animationName === 'card-in' &&
+          a.playState === 'finished',
+      ),
+  );
+  // Read in the page as the click lands (the window hears it after
+  // PageLeave's handler has set the card off): a slow runner can take longer
+  // than the page's stay to get a later evaluate in, and by then the site has
+  // gone to a page with no card.
+  await page.evaluate(() => {
     const timing = (element: Element) => {
-      const { delay, duration } = element
-        .getAnimations()
-        .at(-1)!
-        .effect!.getComputedTiming();
-      return { delay, duration };
+      const latest = element.getAnimations().at(-1)!;
+      const { delay, duration } = latest.effect!.getComputedTiming();
+      // The page's leave is a script's animation, its arrival the CSS's.
+      return { delay, duration, isLeave: !(latest instanceof CSSAnimation) };
     };
-    return { fade: timing(section.children[0]!), card: timing(section) };
+    addEventListener(
+      'click',
+      () => {
+        const section = document.querySelector('section')!;
+        Object.assign(window, {
+          leaving: {
+            fade: timing(section.children[0]!),
+            card: timing(section),
+          },
+        });
+      },
+      { once: true },
+    );
   });
+  await page.locator('a[href="/"]').first().click({ noWaitAfter: true });
+  type Timing = Pick<ComputedEffectTiming, 'delay' | 'duration'> & {
+    isLeave: boolean;
+  };
+  const { fade, card } = await page.evaluate(
+    () =>
+      (window as unknown as { leaving: { fade: Timing; card: Timing } })
+        .leaving,
+  );
+  expect(card.isLeave).toBe(true);
   expect(fade).toEqual(card);
   expect(card.delay).toBe(0);
 });
