@@ -222,14 +222,19 @@ test('a portfolio post opens the story there, keeping the sky it set off with', 
     await expect(section.getByRole('link')).toHaveText(
       items.map((item) => item.label),
     );
-    // A panel of its own, its links without the pane's row lines.
+    // A panel of its own, its links without the pane's row lines (read in
+    // one step: each read is seconds on a software-drawn runner).
     expect(
-      await section.evaluate((el) => getComputedStyle(el).backgroundColor),
-    ).not.toBe('rgba(0, 0, 0, 0)');
-    for (const row of await section.locator('a > div').all())
-      expect(
-        await row.evaluate((el) => getComputedStyle(el).borderBottomWidth),
-      ).toBe('0px');
+      await section.evaluate((el) => ({
+        panel: getComputedStyle(el).backgroundColor,
+        lines: [...el.querySelectorAll('a > div')].map(
+          (row) => getComputedStyle(row).borderBottomWidth,
+        ),
+      })),
+    ).toEqual({
+      panel: expect.not.stringMatching(/^rgba\(0, 0, 0, 0\)$/),
+      lines: items.map(() => '0px'),
+    });
   }
   await page.locator('.mobile-menu a', { hasText: 'Smart Bed' }).tap();
   await page.waitForURL('/#smart-bed');
