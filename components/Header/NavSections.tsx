@@ -9,11 +9,13 @@ type NavSectionsProps = {
   onPick: () => void;
 };
 
-// A menu's sections (the Portfolio menu's kinds of work), each its title over
-// its links: the title only names them, and is not itself a link. In the
-// header's dropdown they line up on the left, under their title; on the
-// phone menu's pane, centred as its other links are. The links
-// go into the home page's story, so none is the current page.
+// A menu's sections (the Portfolio menu's kinds of work), each its title
+// over its links: the title only names them, and is not itself a link. The
+// links go into the home page's story, so none is the current page. In the
+// header's dropdown they line up on the left under their title, a rule
+// between the sections (the titles' grey alone did not set them apart). On
+// the phone menu's pane each section is a panel of its own, its links
+// without the pane's row lines, which did not group them (Zack, 2026-11-30).
 export default function NavSections({
   sections,
   isSub,
@@ -24,10 +26,9 @@ export default function NavSections({
       key={label}
       role="group"
       aria-label={label}
-      className="w-full md:[&_a]:text-left"
+      data-section
+      className="w-full max-md:mx-auto max-md:mt-4 max-md:w-[calc(100%-2rem)] max-md:rounded-2xl max-md:bg-[color-mix(in_srgb,var(--card-ink)_12%,transparent)] max-md:py-2 md:[&_a]:text-left"
     >
-      {/* In the dropdown, a rule between sections: the titles' grey alone
-          did not set them apart. (The phone menu lines every link.) */}
       {k > 0 && (
         <div
           aria-hidden
@@ -37,7 +38,7 @@ export default function NavSections({
       )}
       <p
         aria-hidden
-        className="px-6 pb-1 pt-3 text-center text-sm uppercase tracking-widest text-[color:var(--sky-text)] opacity-70 md:text-left"
+        className="px-6 pb-1 pt-3 text-center text-sm uppercase tracking-widest text-[color:var(--sky-text)] opacity-70 max-md:pt-2 max-md:text-base max-md:font-semibold max-md:opacity-80 md:text-left"
       >
         {label}
       </p>
@@ -45,6 +46,7 @@ export default function NavSections({
         <div key={item.path} className="flex flex-nowrap">
           <NavLink
             isSub={isSub}
+            isPlain
             path={item.path}
             isActive={false}
             label={item.label}

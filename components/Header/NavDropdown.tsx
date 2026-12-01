@@ -52,6 +52,9 @@ export default function NavDropdown({
         aria-hidden
         className="pointer-events-none fixed [backdrop-filter:var(--photo-lens,none)]"
       />
+      {/* Tinted dark, its links in the dark sky's colours, whatever lies
+          behind it: over the head's lenses and a light sky its links, in the
+          sky's own colours, were hard to read (Zack, 2026-11-30). */}
       {/* A choice made while it is still sliding in (a link into the story,
           which keeps the page) closes it mid-way, and in WebKit the panel
           can then stay in its first, closed frame (data-enter with
@@ -65,7 +68,7 @@ export default function NavDropdown({
         unmount={false}
         data-glass
         data-glass-over
-        className="absolute left-0 top-full mt-4 flex min-w-60 flex-col rounded-3xl py-4 transition-[transform,opacity] duration-500 ease-arrive data-[enter]:data-[closed]:invisible data-[closed]:opacity-0 data-[leave]:duration-200 data-[leave]:ease-in data-[enter]:[transition-delay:0s,0.1s] motion-safe:data-[closed]:-translate-y-12"
+        className="absolute left-0 top-full mt-4 flex min-w-60 flex-col rounded-3xl bg-head-navy/70 py-4 transition-[transform,opacity] duration-500 ease-arrive [--sky-accent:theme(colors.head.peach)] [--sky-faint:theme(colors.head.light/30%)] [--sky-text:theme(colors.head.light)] [--sky-underline:theme(colors.head.rose)] data-[enter]:data-[closed]:invisible data-[closed]:opacity-0 data-[leave]:duration-200 data-[leave]:ease-in data-[enter]:[transition-delay:0s,0.1s] motion-safe:data-[closed]:-translate-y-12"
       >
         {({ close }) => (
           <NavSections sections={sections} onPick={() => close()} />

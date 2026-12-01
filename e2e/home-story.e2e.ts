@@ -200,6 +200,15 @@ test.describe('on a wide screen', () => {
         items.map((item) => item.label),
       );
     }
+    // Tinted dark, its links light, whatever the sky behind it.
+    expect(
+      await pane.evaluate((el) => getComputedStyle(el).backgroundColor),
+    ).toMatch(/^rgba\(4, 2, 39, 0\.7/);
+    expect(
+      await pane
+        .getByRole('link', { name: 'Smart Bed', exact: true })
+        .evaluate((a) => getComputedStyle(a.firstElementChild!).color),
+    ).toBe('rgb(237, 228, 227)');
     // A rule between the two sections, not before the first.
     await expect(pane.locator('[data-section-rule]')).toHaveCount(1);
     await expect(pane.locator('[data-section-rule]')).toBeVisible();
