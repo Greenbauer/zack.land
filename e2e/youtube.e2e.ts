@@ -1,5 +1,6 @@
 import { expect as expectNow, Page, test } from '@playwright/test';
 
+import { CHAPTERS } from '../components/Home/chapters';
 import { expectBlurBehind } from './blurBehind';
 
 // A post's YouTube video (components/Media.tsx, components/PostCollage.tsx):
@@ -10,6 +11,10 @@ import { expectBlurBehind } from './blurBehind';
 // test says. Against a built site: `npx playwright test`.
 
 const expect = expectNow.configure({ timeout: 30_000 });
+
+// Buoyancy Sorting Robot's post on the story (the opening is post 0), whose
+// first tile is a YouTube video.
+const ROBOT = CHAPTERS.findIndex(({ id }) => id === 'sorting-robot') + 1;
 
 // YouTube's iframe API, reduced to what the site uses. The player notes each
 // call (window.yt.calls), says it is playing or paused a moment after being
@@ -65,7 +70,7 @@ const glide = (page: Page, detail: 1 | -1) =>
     detail,
   );
 
-// Opens Miscellaneous on its third post, whose first tile is a YouTube video.
+// Opens the story at the robot's post by its link (the Portfolio menu's).
 // `isHeld`: its player readies only when the test says (window.ytReady).
 async function atVideoPost(page: Page, isHeld = false) {
   await page.route('**/www.youtube.com/iframe_api', (route) =>
@@ -75,24 +80,14 @@ async function atVideoPost(page: Page, isHeld = false) {
     (held) => Object.assign(window, { ytHeld: held }),
     isHeld,
   );
-  await page.goto('/portfolio/miscellaneous');
-  // A post at a time, each once its images have come in (a slow browser
-  // can take longer over a turn than any fixed wait), and never sooner than
-  // the pager takes another push the same way (HOLD_MS, paging.ts).
-  const arrived = async (k: number) => {
-    const post = page.locator('.collage').nth(k);
-    await expect(post).toHaveAttribute('data-shown', '');
-    await expect(post.locator('.collage-tile').first()).toHaveCSS(
-      'opacity',
-      '1',
-    );
-  };
-  await arrived(0);
-  for (const k of [1, 2]) {
-    await glide(page, 1);
-    await Promise.all([arrived(k), page.waitForTimeout(1500)]);
-  }
-  const box = page.locator('.collage').nth(2);
+  await page.goto('/#sorting-robot');
+  // Once its images have come in (a slow browser can take longer over it
+  // than any fixed wait), and never sooner than the pager takes a push
+  // (HOLD_MS, paging.ts).
+  const box = page.locator('[data-post]').nth(ROBOT).locator('.collage');
+  await expect(box).toHaveAttribute('data-shown', '');
+  await expect(box.locator('.collage-tile').first()).toHaveCSS('opacity', '1');
+  await page.waitForTimeout(1500);
   const tile = box.locator('.collage-tile[data-video]');
   await expect(tile).toHaveCSS('opacity', '1');
   return { box, tile, play: tile.getByRole('button', { name: /^Play / }) };
@@ -108,13 +103,10 @@ const calls = (page: Page) =>
 // the post's images (data-photo-lens, EdgeCard.tsx), made hit-testable for
 // the reading, and for each scroll arrow showing over the sky.
 const glassOverVideo = (page: Page) =>
-  page.evaluate(() => {
-    const tile = document
-      .querySelectorAll('.collage')[2]!
-      .querySelector<HTMLElement>('.collage-tile[data-video]')!;
-    const layer = document
-      .querySelectorAll('[data-post]')[2]!
-      .querySelector<HTMLElement>('[data-photo-lens]')!;
+  page.evaluate((k) => {
+    const post = document.querySelectorAll('[data-post]')[k]!;
+    const tile = post.querySelector<HTMLElement>('.collage-tile[data-video]')!;
+    const layer = post.querySelector<HTMLElement>('[data-photo-lens]')!;
     const t = tile.getBoundingClientRect();
     const l = layer.getBoundingClientRect();
     const [x, y] = [Math.max(l.left, t.left), Math.max(l.top, t.top)];
@@ -125,12 +117,12 @@ const glassOverVideo = (page: Page) =>
     const top = document.elementFromPoint((x + x2) / 2, (y + y2) / 2);
     layer.style.pointerEvents = '';
     return top === layer;
-  });
+  }, ROBOT);
 const arrowsOverVideo = (page: Page) =>
-  page.evaluate(() => {
+  page.evaluate((k) => {
     const tile = document
-      .querySelectorAll('.collage')[2]!
-      .querySelector<HTMLElement>('.collage-tile[data-video]')!;
+      .querySelectorAll('[data-post]')
+      [k]!.querySelector<HTMLElement>('.collage-tile[data-video]')!;
     const t = tile.getBoundingClientRect();
     return [
       ...document.querySelectorAll<HTMLElement>('[data-scroll-arrows] button'),
@@ -147,12 +139,12 @@ const arrowsOverVideo = (page: Page) =>
         arrow.contains(document.elementFromPoint((x + x2) / 2, (y + y2) / 2)),
       ];
     });
-  });
+  }, ROBOT);
 
 test.describe('a YouTube video', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
-  // Each a page load, two turns and a play: a software-drawn WebKit takes
-  // most of 90 seconds just to reach the post.
+  // Each a page load and a play: a software-drawn WebKit takes much of 90
+  // seconds just to reach the post.
   test.beforeEach(({ browserName }) => {
     test.slow(browserName === 'webkit');
   });
@@ -164,7 +156,7 @@ test.describe('a YouTube video', () => {
     const resting = await tile.boundingBox();
     await play.click();
     await expect(box).toHaveAttribute('data-playing');
-    const post = (await page.locator('[data-post]').nth(2).boundingBox())!;
+    const post = (await page.locator('[data-post]').nth(ROBOT).boundingBox())!;
     await expect
       .poll(async () => Math.round((await tile.boundingBox())!.width))
       .toBe(Math.round(post.width));
@@ -176,7 +168,7 @@ test.describe('a YouTube video', () => {
     ])
       await expect(tile).toHaveCSS(`border-${corner}-radius`, '16px');
     await expect(
-      page.locator('[data-post]').nth(2).locator('section'),
+      page.locator('[data-post]').nth(ROBOT).locator('section'),
     ).toHaveCSS('opacity', '0');
     await page.mouse.click(40, 450);
     await expect(box).not.toHaveAttribute('data-playing');
@@ -209,13 +201,19 @@ test.describe('a YouTube video', () => {
 
   // Zach, Nov 2: "seems like the glass effect is not effecting the video in
   // the default state". Its tile lay over the glass, as only a playing one
-  // needs to.
-  test('at rest, the glass of the card below lies over it, as over the other tiles', async ({
+  // needs to: at rest it lies with the other tiles. And Nov 23: the glass
+  // laid over the bottom of a post's pictures, which only meet its card,
+  // showed its lenses as squares that cut into them, so no glass is laid
+  // over a grid that only meets its card (photoUnder, photoLens.ts), the
+  // video's tile and the others alike.
+  test('at rest, it lies with the other tiles, and no glass covers the grid above the card', async ({
     page,
   }) => {
-    await atVideoPost(page);
-    // Once its card has slid in, which places the glass.
-    await expect.poll(() => glassOverVideo(page)).toBe(true);
+    const { tile } = await atVideoPost(page);
+    await expect(tile).toHaveCSS('z-index', '0');
+    // Once its card has slid in, which would place the glass.
+    await page.waitForTimeout(1000);
+    expect(await glassOverVideo(page)).toBeNull();
   });
 
   // Zach, Nov 2: "the glass blur on the scroll arrows covers the video. this
@@ -226,7 +224,7 @@ test.describe('a YouTube video', () => {
     const { box, tile, play } = await atVideoPost(page);
     await play.click();
     await expect(box).toHaveAttribute('data-playing');
-    const post = (await page.locator('[data-post]').nth(2).boundingBox())!;
+    const post = (await page.locator('[data-post]').nth(ROBOT).boundingBox())!;
     await expect
       .poll(async () => Math.round((await tile.boundingBox())!.width))
       .toBe(Math.round(post.width));
@@ -316,7 +314,7 @@ test.describe('a YouTube video', () => {
     page,
   }) => {
     const { box, play } = await atVideoPost(page);
-    const card = page.locator('[data-post]').nth(2).locator('section');
+    const card = page.locator('[data-post]').nth(ROBOT).locator('section');
     await play.focus();
     await page.keyboard.press('Enter');
     await expect(box).toHaveAttribute('data-playing');
@@ -375,7 +373,7 @@ test.describe('a YouTube video', () => {
     const { box, play } = await atVideoPost(page);
     await play.click();
     await expect(box).toHaveAttribute('data-playing');
-    const card = page.locator('[data-post]').nth(2).locator('section');
+    const card = page.locator('[data-post]').nth(ROBOT).locator('section');
     await expect(card).toHaveCSS('opacity', '0');
     await page.setViewportSize({ width: 844, height: 390 });
     await expect(box).toBeHidden();

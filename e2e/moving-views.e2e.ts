@@ -1,9 +1,13 @@
 import { expect, Page, test } from '@playwright/test';
 
-// Every way the portfolio's posts move, on a phone held upright and on its
-// side and on two desktop sizes: a post of each kind (a video with photos, photos,
-// text only), left open or closed, down to the next post or up to the one
-// before, and back; and the window resized while a post is open. Back on the
+import { CHAPTERS } from '../components/Home/chapters';
+import { PORTFOLIO_SECTIONS } from '../components/Home/portfolioSections';
+
+// Every way the portfolio's posts move on the story, on a phone held upright
+// and on its side and on two desktop sizes: a post of each kind (a video with
+// photos, photos, text only), each opened by its link, left open or closed,
+// down to the next post or up to the one before, and back; and the window
+// resized while a post is open. Back on the
 // post, the page is on it (not part way into the post beside it), its card is
 // closed, and no photo lies over the card's text; an open card on a phone ends
 // at its bottom right with its links. Run in Chrome and WebKit
@@ -42,12 +46,15 @@ const SMALL_DESKTOP: Size = {
   isPhone: false,
 };
 
-// A post of each kind, and the ways it can be left: the text-only post is the
-// first on its page, so there is no post before it to go up to.
+// A portfolio post's index among the story's posts (the opening is post 0).
+const postOf = (id: string) => CHAPTERS.findIndex((c) => c.id === id) + 1;
+
+// A post of each kind, each opened by its link (/#sorting-robot), and the
+// ways it can be left: each has a post on the story before and after it.
 const POSTS = [
-  { kind: 'video', page: '/portfolio/miscellaneous', index: 2, ways: [1, -1] },
-  { kind: 'photos', page: '/portfolio/web-apps', index: 1, ways: [1, -1] },
-  { kind: 'text only', page: '/portfolio/web-apps', index: 0, ways: [1] },
+  { kind: 'video', id: 'sorting-robot', ways: [1, -1] },
+  { kind: 'photos', id: 'banner-eyewear', ways: [1, -1] },
+  { kind: 'text only', id: 'this-website', ways: [1, -1] },
 ] as const;
 
 // What the page shows of a post: which post the page is on (its span of
@@ -143,9 +150,9 @@ const settled = <T>(
     timeout: 5_000,
   });
 
-const goTo = async (page: Page, size: Size, path: string, index: number) => {
+const goTo = async (page: Page, size: Size, id: string, index: number) => {
   await page.setViewportSize({ width: size.width, height: size.height });
-  await page.goto(path);
+  await page.goto(`/#${id}`);
   // The browser's own snapping off: Safari on an iPhone does not snap the
   // page back onto a post when the posts change height (and some WebKit
   // builds do while others do not), so with it off every browser here shows
@@ -156,8 +163,7 @@ const goTo = async (page: Page, size: Size, path: string, index: number) => {
   await page
     .locator('html[data-scene-ready]')
     .waitFor({ state: 'attached', timeout: 20_000 });
-  // Paged down to the post as a visitor would, a page at a time.
-  for (let k = 0; k < index; k++) await turnFrom(page, k, 1);
+  // Opened at the post by its link, as the Portfolio menu does.
   await page.waitForTimeout(1500);
   expect((await look(page, index)).on).toBe(index);
 };
@@ -229,13 +235,14 @@ const expectSettledOn = async (page: Page, index: number) => {
 for (const size of [UPRIGHT, SIDEWAYS, DESKTOP, SMALL_DESKTOP])
   test.describe(size.name, () => {
     test.use({ isMobile: size.isPhone, hasTouch: size.isPhone });
-    for (const { kind, page: path, index, ways } of POSTS)
+    for (const { kind, id, ways } of POSTS)
       for (const isOpen of [false, true])
         for (const way of ways)
           test(`${kind} post left ${isOpen ? 'open' : 'closed'}, ${
             way > 0 ? 'down to the next' : 'up to the one before'
           } and back`, async ({ page }) => {
-            await goTo(page, size, path, index);
+            const index = postOf(id);
+            await goTo(page, size, id, index);
             if (isOpen) {
               await openCard(page, index);
               await expectLinksAtRight(page, size, index);
@@ -258,9 +265,10 @@ for (const size of [UPRIGHT, SIDEWAYS, DESKTOP, SMALL_DESKTOP])
 for (const size of [UPRIGHT, SIDEWAYS, DESKTOP, SMALL_DESKTOP])
   test.describe(`${size.name}, down as More opens`, () => {
     test.use({ isMobile: size.isPhone, hasTouch: size.isPhone });
-    for (const { kind, page: path, index } of POSTS)
+    for (const { kind, id } of POSTS)
       test(`${kind} post`, async ({ page }) => {
-        await goTo(page, size, path, index);
+        const index = postOf(id);
+        await goTo(page, size, id, index);
         const now = await look(page, index);
         test.skip(now.button !== 'More', 'no More to open at this size');
         await page
@@ -281,14 +289,14 @@ for (const size of [UPRIGHT, SIDEWAYS, DESKTOP, SMALL_DESKTOP])
   });
 
 // With reduced motion, the keys jump instead of gliding, and the browser's
-// own snapping is left on as a visitor has it: paging down from the top of
-// Web Apps on a phone on its side, each press rests on a post, and the page
-// comes to the end of each of the first two posts (laid open, taller than the
-// page) before it turns to the next (snapping must not pull it back to a
-// post's top).
+// own snapping is left on as a visitor has it: on a phone on its side, paging
+// down from the top of Web Apps' two posts laid open (taller than the page),
+// each opened by its link, each press rests on a post, and the page comes to
+// the post's end before it turns to the next (snapping must not pull it back
+// to a post's top).
 test.describe('phone on its side, reduced motion, snapping on', () => {
   test.use({ isMobile: true, hasTouch: true });
-  test('keys page through the first two laid open posts to their ends', async ({
+  test('keys page through two laid open posts to their ends', async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -296,12 +304,15 @@ test.describe('phone on its side, reduced motion, snapping on', () => {
       width: SIDEWAYS.width,
       height: SIDEWAYS.height,
     });
-    await page.goto('/portfolio/web-apps');
-    await page
-      .locator('html[data-scene-ready]')
-      .waitFor({ state: 'attached', timeout: 20_000 });
-    await page.waitForTimeout(1500);
-    for (const index of [0, 1]) {
+    for (const id of ['this-website', 'banner-eyewear']) {
+      const index = postOf(id);
+      // The first a page load, the second its link followed in place.
+      await page.goto(`/#${id}`);
+      await page
+        .locator('html[data-scene-ready]')
+        .waitFor({ state: 'attached', timeout: 20_000 });
+      await page.waitForTimeout(1500);
+      expect((await look(page, index)).on, 'opened on the post').toBe(index);
       expect((await look(page, index)).isLaidOpen, 'laid open').toBe(true);
       let reachedEnd = false;
       for (let k = 0; k < 10; k++) {
@@ -321,63 +332,90 @@ test.describe('phone on its side, reduced motion, snapping on', () => {
 });
 
 // On a phone on its side the space between the fades (160 to 192 pixels down
-// a window 390 tall) lies wholly above the window's middle: paging down each
-// page with the keys to its last post's end and back up to its top, with the
-// browser's snapping on as a visitor has it, every stop shows the card of the
-// post the page is on, and no other (at the end of a post laid open taller
-// than the page, every card hid).
+// a window 390 tall) lies wholly above the window's middle: paging down
+// through each of a portfolio section's posts on the story (opened by its
+// link) to the next post, and back up to its top, with the browser's
+// snapping on as a visitor has it, every stop shows the card of the post the
+// page is on, and no other (at the end of a post laid open taller than the
+// page, every card hid).
+// The posts whose cards show, by post (the story's opening has none).
 const shownCards = (page: Page) =>
   page.evaluate(() =>
-    [...document.querySelectorAll('[data-post] > section')].flatMap(
-      (card, k) => (getComputedStyle(card).visibility === 'visible' ? [k] : []),
-    ),
+    [...document.querySelectorAll('[data-post]')].flatMap((post, k) => {
+      const card = post.querySelector(':scope > section');
+      return card && getComputedStyle(card).visibility === 'visible' ? [k] : [];
+    }),
   );
+// Pages down through post `index` to the next, then back up to its top,
+// each key press a stop (`stop`); returns how many stops ended at the end of
+// a post laid open taller than the page.
+async function throughAndBack(
+  page: Page,
+  index: number,
+  stop: (_key: string, _index: number) => Promise<number>,
+) {
+  let ends = 0;
+  for (let k = 0; k < 10; k++) {
+    if ((await stop('PageDown', index)) !== index) break;
+    if ((await look(page, index)).atEnd) ends++;
+  }
+  expect((await look(page, index)).on, 'came to the next post').toBe(index + 1);
+  for (let k = 0; k < 10; k++) {
+    await stop('PageUp', index);
+    const now = await look(page, index);
+    if (now.atEnd) ends++;
+    if (now.on === index && now.offPost <= 1 && !now.atEnd) break;
+  }
+  const back = await look(page, index);
+  expect(back.on, 'came back to the post').toBe(index);
+  expect(back.offPost, "at the post's top").toBeLessThanOrEqual(1);
+  return ends;
+}
 test.describe('phone on its side, a card at every stop', () => {
   test.use({ isMobile: true, hasTouch: true });
   for (const reducedMotion of ['reduce', 'no-preference'] as const)
-    for (const path of ['/portfolio/web-apps', '/portfolio/miscellaneous'])
-      test(`${path}, ${reducedMotion === 'reduce' ? 'reduced motion' : 'moving'}`, async ({
+    for (const { label, items } of PORTFOLIO_SECTIONS)
+      test(`${label}, ${reducedMotion === 'reduce' ? 'reduced motion' : 'moving'}`, async ({
         page,
       }) => {
-        // Every post of a page twice, down and back up: about 18 stops, each
-        // 4 to 5 seconds where Chrome draws the scene in software (CI), past
-        // the 90 seconds a test is given (playwright.config.ts).
+        // Each of four posts down and back up: about 18 stops, each 4 to 5
+        // seconds where Chrome draws the scene in software (CI), past the 90
+        // seconds a test is given (playwright.config.ts).
         test.slow();
         await page.emulateMedia({ reducedMotion });
         await page.setViewportSize({
           width: SIDEWAYS.width,
           height: SIDEWAYS.height,
         });
-        await page.goto(path);
-        await page
-          .locator('html[data-scene-ready]')
-          .waitFor({ state: 'attached', timeout: 20_000 });
-        await page.waitForTimeout(1500);
-        const posts = await page.locator('[data-post]').count();
+        // A stop: the page rests on a post, and that post's card alone shows
+        // (read from post `index`'s look: `on` is the page's).
+        const stop = async (key: string, index: number) => {
+          await page.keyboard.press(key);
+          await page.waitForTimeout(1200);
+          const now = await look(page, index);
+          expect(now.on, 'the page rests on a post').not.toBe(-1);
+          await expect
+            .poll(() => shownCards(page), {
+              message: `the card of post ${now.on} alone shows`,
+              timeout: 5_000,
+            })
+            .toEqual([now.on]);
+          return now.on;
+        };
         let endsSeen = 0;
-        for (const key of ['PageDown', 'PageUp']) {
-          let last = -1;
-          for (let k = 0; k < 20; k++) {
-            await page.keyboard.press(key);
-            await page.waitForTimeout(1200);
-            const now = await look(page, 0);
-            expect(now.on, 'the page rests on a post').not.toBe(-1);
-            await expect
-              .poll(() => shownCards(page), {
-                message: `the card of post ${now.on} alone shows`,
-                timeout: 5_000,
-              })
-              .toEqual([now.on]);
-            if ((await look(page, now.on)).atEnd) endsSeen++;
-            const top = await page.evaluate(
-              () => document.getElementById('page')!.scrollTop,
-            );
-            if (Math.abs(top - last) < 1) break;
-            last = top;
-          }
-          expect((await look(page, 0)).on, 'came to the far post').toBe(
-            key === 'PageDown' ? posts - 1 : 0,
+        for (const [n, { path }] of items.entries()) {
+          const index = postOf(path.slice(2));
+          // The first a page load, the rest its link followed in place.
+          await page.goto(path);
+          if (n === 0)
+            await page
+              .locator('html[data-scene-ready]')
+              .waitFor({ state: 'attached', timeout: 20_000 });
+          await page.waitForTimeout(1500);
+          expect((await look(page, index)).on, 'opened on the post').toBe(
+            index,
           );
+          endsSeen += await throughAndBack(page, index, stop);
         }
         expect(endsSeen, "stopped at a tall post's end").toBeGreaterThan(0);
       });
@@ -391,9 +429,10 @@ for (const [from, to] of [
 ] as const)
   test.describe(`${from.name} to ${to.name} and back`, () => {
     test.use({ isMobile: from.isPhone, hasTouch: from.isPhone });
-    for (const { kind, page: path, index } of POSTS)
+    for (const { kind, id } of POSTS)
       test(`${kind} post resized while open`, async ({ page }) => {
-        await goTo(page, from, path, index);
+        const index = postOf(id);
+        await goTo(page, from, id, index);
         await openCard(page, index);
         for (const size of [to, from]) {
           await page.setViewportSize({

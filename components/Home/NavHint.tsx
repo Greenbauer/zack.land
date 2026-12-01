@@ -13,7 +13,7 @@ import { watchIdle } from './idleWatch';
 export const IDLE_MS = 10_000;
 
 // On the home page on a wide screen, once the visitor has done nothing for
-// IDLE_MS (no pointer, wheel, key, touch or scroll): the portfolio pages'
+// IDLE_MS (no pointer, wheel, key, touch or scroll): the story's
 // scroll arrow (ScrollArrows.tsx), its chevrons sliding up on a close pane
 // of the cards' glass, just under the header's Portfolio (data-nav-dropdown,
 // Header/NavDropdown.tsx), pointing up at it. It fades in, and out again at

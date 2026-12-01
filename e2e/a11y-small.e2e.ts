@@ -1,5 +1,7 @@
 import { expect as expectNow, Page, test } from '@playwright/test';
 
+import { CHAPTERS } from '../components/Home/chapters';
+
 // Keyboard and screen reader use of the contact form, the footer, the page
 // turns, the loader and the scroll arrows (findings A2 to A15 and B3 of
 // docs/audit/2026-11.md). Against a built site: `npx playwright test`.
@@ -15,6 +17,12 @@ const opened = async (page: Page, path: string) => {
     .waitFor({ state: 'attached', timeout: 30_000 });
   await page.waitForTimeout(1500);
 };
+
+// Banner Eyewear's post on the story (its link: /#banner-eyewear).
+const bannerPost = (page: Page) =>
+  page
+    .locator('[data-post]')
+    .nth(CHAPTERS.findIndex(({ id }) => id === 'banner-eyewear') + 1);
 
 // WebKit, like Safari, skips links on Tab unless Option is held.
 const tabKey = () =>
@@ -147,10 +155,9 @@ test.describe('on a wide screen', () => {
   test('Space presses a focused button rather than turning the page', async ({
     page,
   }) => {
-    await opened(page, '/portfolio/web-apps');
-    // Banner Eyewear, the second post, has More at this size.
-    await page.keyboard.press('ArrowDown');
-    const post = page.locator('.post-card').nth(1);
+    // Banner Eyewear's post, opened by its link, has More at this size.
+    await opened(page, '/#banner-eyewear');
+    const post = bannerPost(page).locator('.post-card');
     const more = post.getByRole('button', { name: 'More' });
     await expect(more).toBeVisible();
     const top = () =>
@@ -167,11 +174,9 @@ test.describe('on a wide screen', () => {
   test('More takes a press a little above and below its text', async ({
     page,
   }) => {
-    await opened(page, '/portfolio/web-apps');
-    await page.keyboard.press('ArrowDown');
-    const more = page
+    await opened(page, '/#banner-eyewear');
+    const more = bannerPost(page)
       .locator('.post-card')
-      .nth(1)
       .getByRole('button', { name: 'More' });
     await expect(more).toBeVisible();
     await page.waitForTimeout(1500);
@@ -219,7 +224,7 @@ test.describe('with reduced motion', () => {
   test('the scroll arrows hold still, one chevron showing', async ({
     page,
   }) => {
-    await opened(page, '/portfolio/web-apps');
+    await opened(page, '/#banner-eyewear');
     const chevrons = page.locator('.animate-arrow-l, [class*="arrow-l"]');
     await expect(chevrons.first()).toBeAttached();
     const shown = await chevrons.evaluateAll((all) =>

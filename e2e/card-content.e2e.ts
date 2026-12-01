@@ -1,11 +1,17 @@
 import { expect, test } from '@playwright/test';
 
+import { CHAPTERS } from '../components/Home/chapters';
+
 // What sits on the frosted glass fades slowly and evenly for as long as its
 // card slides, in or out, starting with it. Read off the animations' own
 // timing, so a slow machine doesn't change the answer. Against a built site:
 // `npx playwright test`.
 
 test.use({ viewport: { width: 1280, height: 720 } });
+
+// The story's This website post, opened by its link (/#this-website): its
+// index among the page's posts (the opening is post 0).
+const POST = CHAPTERS.findIndex(({ id }) => id === 'this-website') + 1;
 
 for (const path of ['/contact', '/no-such-page'])
   test(`${path}: its content fades in with the card's whole slide`, async ({
@@ -34,31 +40,29 @@ for (const path of ['/contact', '/no-such-page'])
 test('a post’s content fades with its card’s whole slide, in and out', async ({
   page,
 }) => {
-  await page.goto('/portfolio/web-apps');
+  await page.goto('/#this-website');
   await page.waitForTimeout(2600);
-  const timing = (index: number) =>
-    page
-      .locator('.post-card')
-      .nth(index)
-      .evaluate((card) => {
-        const style = getComputedStyle(card);
-        const at = style.transitionProperty.split(', ').indexOf('translate');
-        const content = getComputedStyle(card.querySelector('article')!);
-        return {
-          slide: parseFloat(style.transitionDuration.split(', ')[at]!),
-          wait: parseFloat(style.transitionDelay.split(', ')[at]!),
-          fade: parseFloat(content.transitionDuration),
-          fadeWait: parseFloat(content.transitionDelay),
-        };
-      });
+  const card = page.locator('[data-post]').nth(POST).locator('.post-card');
+  const timing = () =>
+    card.evaluate((card) => {
+      const style = getComputedStyle(card);
+      const at = style.transitionProperty.split(', ').indexOf('translate');
+      const content = getComputedStyle(card.querySelector('article')!);
+      return {
+        slide: parseFloat(style.transitionDuration.split(', ')[at]!),
+        wait: parseFloat(style.transitionDelay.split(', ')[at]!),
+        fade: parseFloat(content.transitionDuration),
+        fadeWait: parseFloat(content.transitionDelay),
+      };
+    });
 
-  const arrived = await timing(0);
+  const arrived = await timing();
   expect(arrived.fade).toBe(arrived.slide);
   expect(arrived.fadeWait).toBe(arrived.wait);
 
   await page.keyboard.press('ArrowDown');
-  await expect(page.locator('.post-card').first()).toHaveClass(/invisible/);
-  const left = await timing(0);
+  await expect(card).toHaveClass(/invisible/);
+  const left = await timing();
   expect(left.fade).toBe(left.slide);
   expect(left.fadeWait).toBe(0);
   expect(left.wait).toBe(0);
@@ -129,22 +133,26 @@ for (const [name, width, height] of [
       isTurnedBack ? ' and quickly turns back' : ''
     }`, async ({ page }) => {
       await page.setViewportSize({ width, height });
-      await page.goto('/portfolio/web-apps');
+      await page.goto('/#this-website');
       await page.waitForFunction(() => sessionStorage.getItem('sky-station'));
       // Until the sky's side is settled, a card reads the sky around it, and
       // then it takes the view's side (the first three stations are light).
       await page
         .locator('html[data-sky-settled]')
         .waitFor({ state: 'attached' });
-      await page.waitForFunction(() => {
+      await page.waitForFunction((k) => {
         const light = Number(sessionStorage.getItem('sky-station')) < 3;
         return (
-          document.querySelector<HTMLElement>('.post-card')!.dataset.sky ===
+          document
+            .querySelectorAll('[data-post]')
+            [k]!.querySelector<HTMLElement>('.post-card')!.dataset.sky ===
           (light ? 'light' : 'dark')
         );
-      });
-      await page.evaluate(() => {
-        const card = document.querySelector('.post-card')!;
+      }, POST);
+      await page.evaluate((k) => {
+        const card = document
+          .querySelectorAll('[data-post]')
+          [k]!.querySelector('.post-card')!;
         const sides: (string | null)[] = [];
         Object.assign(window, { sides });
         const step = () => {
@@ -152,13 +160,15 @@ for (const [name, width, height] of [
           requestAnimationFrame(step);
         };
         step();
-      });
+      }, POST);
       const station = await page.evaluate(() =>
         sessionStorage.getItem('sky-station'),
       );
       const pressedAt = Date.now();
       await page.keyboard.press('PageDown');
-      await expect(page.locator('.post-card').first()).toHaveClass(/invisible/);
+      await expect(
+        page.locator('[data-post]').nth(POST).locator('.post-card'),
+      ).toHaveClass(/invisible/);
       // Turned back a moment on, once the sky has set off for the next post.
       if (isTurnedBack) {
         await page.waitForFunction(

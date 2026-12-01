@@ -6,7 +6,7 @@
 <dl>
   This is the frontend of my <a href="https://zack.land">portfolio website</a>.
 
-  See more <a href="https://zack.land/portfolio/web-apps">here</a>: the first post on Web Apps is this site.
+  See more <a href="https://zack.land/#this-website">here</a>: the chapter of the story about this site.
 </dl>
 
 ## Environment

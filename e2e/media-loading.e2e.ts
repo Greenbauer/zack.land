@@ -1,9 +1,17 @@
 import { expect as expectNow, Page, test } from '@playwright/test';
 
-// What a portfolio page downloads, and when: under the dark screen only the
-// first post's pictures, each at its tile's size; a silent loop only once its
-// post is shown (components/Media.tsx). Against a built site:
+import { CHAPTERS } from '../components/Home/chapters';
+
+// What the story downloads, opened at a portfolio post by its link
+// (/#smart-bed), and when: under the dark screen no post's pictures, then
+// each at its tile's size; a silent loop only once its post is shown
+// (components/Media.tsx, PostCollage.tsx). Against a built site:
 // `npx playwright test`.
+
+// Smart Bed's post, the first of Miscellaneous's (the opening is post 0).
+const BED = CHAPTERS.findIndex(({ id }) => id === 'smart-bed') + 1;
+const collage = (page: Page, k: number) =>
+  page.locator('[data-post]').nth(k).locator('.collage');
 
 // A software-drawn runner can take many seconds over a frame.
 const expect = expectNow.configure({ timeout: 30_000 });
@@ -40,12 +48,15 @@ async function openWatched(page: Page, route: string) {
     });
 }
 
-// Waits until the first post's tiles have come in and the pager takes a
+// Waits until the post opened's tiles have come in and the pager takes a
 // turn (it lets the page's first card arriving count as one).
 async function firstAtRest(page: Page) {
-  await page.waitForFunction(() => {
+  await page.waitForFunction((k) => {
     const tiles = [
-      ...document.querySelector('.collage')!.querySelectorAll('.collage-tile'),
+      ...document
+        .querySelectorAll('[data-post]')
+        [k]!.querySelector('.collage')!
+        .querySelectorAll('.collage-tile'),
     ];
     return (
       tiles.length > 0 &&
@@ -54,7 +65,7 @@ async function firstAtRest(page: Page) {
           tile.closest('[data-shown]') && tile.getAnimations().length === 0,
       )
     );
-  });
+  }, BED);
   await page.waitForTimeout(1500);
 }
 
@@ -63,10 +74,7 @@ async function turnTo(page: Page, k: number) {
   await page.evaluate(() =>
     dispatchEvent(new CustomEvent('page-glide', { detail: 1 })),
   );
-  await expect(page.locator('.collage').nth(k)).toHaveAttribute(
-    'data-shown',
-    '',
-  );
+  await expect(collage(page, k)).toHaveAttribute('data-shown', '');
   await page.waitForTimeout(1500);
 }
 
@@ -76,10 +84,13 @@ test.describe("a post's pictures and loops", () => {
     deviceScaleFactor: 2,
   });
 
-  test('under the dark screen, only the first post loads its pictures', async ({
+  // The post a link opens the story at loads its pictures at once and
+  // first; every other post draws its own only once the page is in, so they
+  // don't download under the dark screen alongside the scene's files.
+  test('under the dark screen, only the post opened loads its pictures', async ({
     page,
   }) => {
-    const requests = await openWatched(page, '/portfolio/miscellaneous');
+    const requests = await openWatched(page, '/#smart-bed');
     // The rest follow once the page is in, before they are paged to.
     await expect
       .poll(async () =>
@@ -94,9 +105,9 @@ test.describe("a post's pictures and loops", () => {
   });
 
   test("each picture is fetched at its tile's size", async ({ page }) => {
-    await openWatched(page, '/portfolio/miscellaneous');
+    await openWatched(page, '/#smart-bed');
     await firstAtRest(page);
-    const pictures = page.locator('.collage').first().locator('img');
+    const pictures = collage(page, BED).locator('img');
     await expect(pictures).toHaveCount(4);
     for (const picture of await pictures.all()) {
       const { sizes, shown, fetched } = await picture.evaluate(
@@ -127,7 +138,7 @@ test.describe("a post's pictures and loops", () => {
     page.on('request', (request) => {
       if (request.url().endsWith('/gears.mp4')) sent.push(request.url());
     });
-    const requests = await openWatched(page, '/portfolio/miscellaneous');
+    const requests = await openWatched(page, '/#smart-bed');
     const loop = page.locator('video[src$="gears.mp4"]');
     await expect(loop).toHaveAttribute('preload', 'none');
     await expect(loop).toHaveAttribute('poster', '/miscellaneous/gears.jpg');
@@ -142,15 +153,16 @@ test.describe("a post's pictures and loops", () => {
       true,
     );
 
-    await turnTo(page, 1);
-    await turnTo(page, 2);
+    // Two posts on, to Buoyancy Sorting Robot's.
+    await turnTo(page, BED + 1);
+    await turnTo(page, BED + 2);
     await expect
       .poll(() => loop.evaluate((video: HTMLVideoElement) => !video.paused))
       .toBe(true);
     expect(sent.length).toBeGreaterThan(0);
 
     // It holds still once its post has gone.
-    await turnTo(page, 3);
+    await turnTo(page, BED + 3);
     await expect
       .poll(() => loop.evaluate((video: HTMLVideoElement) => video.paused))
       .toBe(true);
@@ -162,7 +174,7 @@ test.describe("a post's pictures and loops", () => {
   test('a post turned to before the page is in still comes in', async ({
     page,
   }) => {
-    await page.goto('/portfolio/miscellaneous');
+    await page.goto('/#smart-bed');
     await page.waitForFunction(
       () => document.documentElement.hasAttribute('data-intro'),
       null,
@@ -177,7 +189,7 @@ test.describe("a post's pictures and loops", () => {
     await page.evaluate(() =>
       dispatchEvent(new CustomEvent('page-glide', { detail: 1 })),
     );
-    const post = page.locator('.collage').nth(1);
+    const post = collage(page, BED + 1);
     await expect(post).toHaveAttribute('data-shown', '');
     for (const tile of await post.locator('.collage-tile').all()) {
       await expect(tile.locator('img')).toHaveCount(1);

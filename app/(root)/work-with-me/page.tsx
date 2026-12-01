@@ -243,7 +243,7 @@ export default function WorkWithMe() {
             <p>
               I&apos;ve spent 10+ years building the apps customers use and the
               internal tools teams run on.{' '}
-              <Link href="/portfolio" className="whitespace-nowrap">
+              <Link href="/#banner-eyewear" className="whitespace-nowrap">
                 See my work
               </Link>
               .
