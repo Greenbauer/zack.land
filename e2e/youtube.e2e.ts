@@ -183,6 +183,13 @@ test.describe('a YouTube video', () => {
     const resting = await tile.boundingBox();
     await play.click();
     await expect(box).toHaveAttribute('data-playing');
+    // Pressed once it has taken the post's width: `data-playing` comes a
+    // moment before the page listens for a press outside (an effect,
+    // PostCollage.tsx), and a press in between is not heard.
+    const post = (await page.locator('[data-post]').nth(ROBOT).boundingBox())!;
+    await expect
+      .poll(async () => Math.round((await tile.boundingBox())!.width))
+      .toBe(Math.round(post.width));
     await page.mouse.click(40, 450);
     await expect(box).not.toHaveAttribute('data-playing');
     // Pressed once it is back in its place: pressed while it still moves,
